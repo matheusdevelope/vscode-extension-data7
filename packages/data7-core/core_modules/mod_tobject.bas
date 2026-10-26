@@ -331,12 +331,12 @@ Namespace mod_tobject
             Next
         End Sub
 
-        Function Take(pID As String) As TTObject
-            Take = me.Take(me.IndexOf(pID))
+        Overrides Function Take(pIndex As Integer) As TTObject
+            Take = CType(me._list.Objects(pIndex), TTObject)
         End Function
 
-        Function Take(pIndex As Integer) As TTObject
-            Take = CType(me._list.Objects(pIndex), TTObject)
+        Function Take(pID As String) As TTObject
+            Take = me.Take(me.IndexOf(pID))
         End Function
 
         Function TakeFromId(pID As String) As TTObject

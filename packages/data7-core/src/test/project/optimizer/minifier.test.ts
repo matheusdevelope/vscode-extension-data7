@@ -45,6 +45,29 @@ End Namespace`;
     );
   });
 
+  test("preserves optimizer keep directives when preserveKeepDirectives is set", () => {
+    const source = `' regular comment
+' @data7:keep-name
+Dim CodContaFinanceira As String ' @data7:keep-name
+Dim scratch As String ' drop this`;
+
+    const preserved = minifyData7Text(source, {
+      enabled: true,
+      stripComments: true,
+      preserveKeepDirectives: true,
+    });
+    assert.match(preserved, /@data7:keep-name/);
+    assert.match(preserved, /\bDim CodContaFinanceira As String ' @data7:keep-name/);
+    assert.doesNotMatch(preserved, /regular comment/);
+    assert.doesNotMatch(preserved, /drop this/);
+
+    const stripped = minifyData7Text(source, {
+      enabled: true,
+      stripComments: true,
+    });
+    assert.doesNotMatch(stripped, /@data7:keep-name/);
+  });
+
   test("preserves line-continuation underscore lines when not collapsing", () => {
     const source = `Dim x As String = "hello" _
    & "world"`;

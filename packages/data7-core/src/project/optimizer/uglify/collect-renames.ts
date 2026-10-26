@@ -71,6 +71,16 @@ function hasKeepNameDirective(code: string, startLine: number | undefined): bool
   return false;
 }
 
+/** Preceding-line comment or trailing same-line comment pins the original name. */
+function shouldKeepDeclaredName(
+  code: string,
+  startLine: number | undefined,
+  trailingComment?: string,
+): boolean {
+  if (trailingComment && KEEP_NAME_DIRECTIVE_PATTERN.test(trailingComment)) return true;
+  return hasKeepNameDirective(code, startLine);
+}
+
 function shouldSkipTypeOrNamespace(
   name: string,
   code: string,
@@ -297,43 +307,61 @@ export function collectUglifyRenameMaps(modules: readonly ParsedUglifyModule[]):
 export function createLocalRenameMap(
   method: MethodDeclaration,
   globalTaken: Iterable<string>,
+  sourceCode: string,
 ): Map<string, string> {
   const allocator = new ShortNameAllocator(globalTaken);
   const map = new Map<string, string>();
 
-  const rename = (name: string): void => {
+  const rename = (name: string, startLine: number | undefined, trailingComment?: string): void => {
     const lower = name.toLowerCase();
     if (map.has(lower) || isUglifyLocalReservedName(name)) return;
+    if (shouldKeepDeclaredName(sourceCode, startLine, trailingComment)) {
+      // Identity mapping so uses keep the original and other locals cannot
+      // collide with it (Data7 is case-insensitive).
+      allocator.markTaken(name);
+      map.set(lower, name);
+      return;
+    }
     map.set(lower, allocator.next());
   };
 
-  for (const parameter of method.parameters) rename(parameter.name);
+  for (const parameter of method.parameters) {
+    rename(parameter.name, parameter.loc?.startLine, parameter.comment);
+  }
 
   const walkStatements = (statements: readonly Statement[]): void => {
     for (const statement of statements) {
       switch (statement.kind) {
         case "VariableDeclaration":
-          rename(statement.name);
+          rename(statement.name, statement.loc?.startLine, statement.comment);
           break;
         case "DestructuredVariableDeclaration":
-          for (const binding of statement.bindings) rename(binding.name);
+          for (const binding of statement.bindings) {
+            rename(binding.name, statement.loc?.startLine, statement.comment);
+          }
           break;
         case "ForStatement":
           // Data7 For does not introduce a nested scope; the counter lives in
           // the enclosing Sub/Function/script (same table as Dim i / For i).
-          rename(statement.counter.name);
+          rename(statement.counter.name, statement.loc?.startLine, statement.comment);
           walkStatements(statement.body);
           break;
         case "ForEachStatement":
-          rename(statement.elementVar.name);
+          rename(statement.elementVar.name, statement.loc?.startLine, statement.comment);
           walkStatements(statement.body);
           break;
         case "UsingStatement":
-          rename(statement.resourceVar.name);
+          rename(statement.resourceVar.name, statement.loc?.startLine, statement.comment);
           walkStatements(statement.body);
           break;
         case "TryCatchStatement":
-          if (statement.catchVar) rename(statement.catchVar.name);
+          if (statement.catchVar) {
+            rename(
+              statement.catchVar.name,
+              statement.catchVar.loc?.startLine ?? statement.loc?.startLine,
+              statement.catchVar.comment,
+            );
+          }
           walkStatements(statement.tryBody);
           walkStatements(statement.catchBody);
           if (statement.finallyBody) walkStatements(statement.finallyBody);
@@ -385,6 +413,7 @@ export function isUnitScriptStatement(member: TopLevelMember): member is Stateme
 export function createUnitScriptRenameMap(
   members: readonly TopLevelMember[],
   globalTaken: Iterable<string>,
+  sourceCode: string,
 ): Map<string, string> {
   const body: Statement[] = [];
   for (const member of members) {
@@ -399,5 +428,6 @@ export function createUnitScriptRenameMap(
       body,
     },
     globalTaken,
+    sourceCode,
   );
 }

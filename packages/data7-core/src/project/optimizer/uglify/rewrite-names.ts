@@ -158,7 +158,11 @@ function renameMethodInvocationName(
 /**
  * Apply global declaration renames and per-method local renames in place.
  */
-export function applyUglifyRenames(unit: CompilationUnit, maps: UglifyRenameMaps): void {
+export function applyUglifyRenames(
+  unit: CompilationUnit,
+  maps: UglifyRenameMaps,
+  sourceCode: string,
+): void {
   const globalTaken = maps.takenNames;
   const typeNames = new Set<string>([...maps.types.keys(), ...maps.userTypes.keys()]);
   const namespaceNames = maps.namespaceNames;
@@ -234,7 +238,7 @@ export function applyUglifyRenames(unit: CompilationUnit, maps: UglifyRenameMaps
     private localsForMethod(method: MethodDeclaration): Map<string, string> {
       const inherit = this.inheritUnitScriptLocals();
       const taken = inherit ? [...globalTaken, ...this.unitScriptLocals.values()] : globalTaken;
-      const locals = createLocalRenameMap(method, taken);
+      const locals = createLocalRenameMap(method, taken, sourceCode);
       if (!inherit) return locals;
       const merged = new Map(this.unitScriptLocals);
       for (const [key, value] of locals) merged.set(key, value);
@@ -245,7 +249,7 @@ export function applyUglifyRenames(unit: CompilationUnit, maps: UglifyRenameMaps
       if (!node) return;
 
       if (node.kind === "CompilationUnit") {
-        this.unitScriptLocals = createUnitScriptRenameMap(node.members, globalTaken);
+        this.unitScriptLocals = createUnitScriptRenameMap(node.members, globalTaken, sourceCode);
         for (const member of node.members) {
           if (isUnitScriptStatement(member)) {
             this.walkStatement(member, this.unitScriptLocals);
@@ -326,6 +330,7 @@ export function applyUglifyRenames(unit: CompilationUnit, maps: UglifyRenameMaps
             body: [],
           },
           globalTaken,
+          sourceCode,
         );
         for (const parameter of node.parameters) {
           const localNext = delegateLocals.get(parameter.name.toLowerCase());
@@ -762,6 +767,7 @@ export function applyUglifyRenames(unit: CompilationUnit, maps: UglifyRenameMaps
               body: lambdaBody,
             },
             [...globalTaken, ...locals.values()],
+            sourceCode,
           );
           for (const parameter of expression.parameters) {
             const typeLower = typeReferenceKeyLower(parameter.type);

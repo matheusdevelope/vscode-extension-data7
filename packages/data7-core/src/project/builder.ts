@@ -1828,73 +1828,59 @@ export class Builder {
       );
     });
 
-    // 4. Report transpilation diagnostics and optimize/add to compile list
-    //    Order: prune (above) → minify → uglify
+    // 4. Report transpilation diagnostics and collect modules.
+    //    Order: prune (above) → uglify → minify. Minify is last so
+    //    `stripComments` cannot eat `@data7:keep-name` before rename, and so
+    //    leftover optimizer directives are stripped from the emitted .7Proj.
     this.reportSugarDiagnostics("Principal.bas", mainTranspiled.diagnostics, onWarning);
-    let mainCode = "";
-    BuildPipelineProfiler.measure("minify", () => {
-      const mainMinified = this.optimizeCodeWithMap(
-        moduleCode("Principal", mainTranspiled.code) ?? mainTranspiled.code,
-        optimizationOptions,
-        stripComments,
-      );
-      mainCode = mainMinified.code;
-      composeModuleLineMap("Principal", mainMinified.lineMap);
+    let mainCode = moduleCode("Principal", mainTranspiled.code) ?? mainTranspiled.code;
 
-      virtualSugarModules.forEach((m) => {
-        if (excludedPrunedModules.has(m.name)) return;
-        const code = moduleCode(m.name, m.code);
-        if (!code) return;
-        const minified = this.optimizeCodeWithMap(code, optimizationOptions, stripComments);
-        composeModuleLineMap(m.name, minified.lineMap);
-        modulesToCompile.push({
-          name: m.name,
-          code: minified.code,
-          folderId: m.folderId,
-          aberto: false,
-          ordemAbertura: 0,
-        });
+    virtualSugarModules.forEach((m) => {
+      if (excludedPrunedModules.has(m.name)) return;
+      const code = moduleCode(m.name, m.code);
+      if (!code) return;
+      modulesToCompile.push({
+        name: m.name,
+        code,
+        folderId: m.folderId,
+        aberto: false,
+        ordemAbertura: 0,
       });
+    });
 
-      transpiledSrcModules.forEach((m) => {
-        if (excludedPrunedModules.has(m.name)) return;
-        this.reportSugarDiagnostics(`${m.name}.bas`, m.diagnostics, onWarning);
-        const code = moduleCode(m.name, m.code);
-        if (!code) return;
-        const optimized = this.optimizeCodeWithMap(code, optimizationOptions, stripComments);
-        composeModuleLineMap(m.name, optimized.lineMap);
+    transpiledSrcModules.forEach((m) => {
+      if (excludedPrunedModules.has(m.name)) return;
+      this.reportSugarDiagnostics(`${m.name}.bas`, m.diagnostics, onWarning);
+      const code = moduleCode(m.name, m.code);
+      if (!code) return;
 
-        newModulesMetadata[m.name] = {
-          nome: m.name,
-          aberto: m.aberto,
-          ordemAbertura: m.ordemAbertura,
-          pastaId: m.folderId,
-        };
+      newModulesMetadata[m.name] = {
+        nome: m.name,
+        aberto: m.aberto,
+        ordemAbertura: m.ordemAbertura,
+        pastaId: m.folderId,
+      };
 
-        modulesToCompile.push({
-          name: m.name,
-          code: optimized.code,
-          folderId: m.folderId,
-          aberto: m.aberto,
-          ordemAbertura: m.ordemAbertura,
-        });
+      modulesToCompile.push({
+        name: m.name,
+        code,
+        folderId: m.folderId,
+        aberto: m.aberto,
+        ordemAbertura: m.ordemAbertura,
       });
+    });
 
-      transpiledDepModules.forEach((m) => {
-        if (excludedPrunedModules.has(m.name)) return;
-        this.reportSugarDiagnostics(`data7_modules/${m.name}.bas`, m.diagnostics, onWarning);
-        const code = moduleCode(m.name, m.code);
-        if (!code) return;
-
-        const optimized = this.optimizeCodeWithMap(code, optimizationOptions, stripComments);
-        composeModuleLineMap(m.name, optimized.lineMap);
-        modulesToCompile.push({
-          name: m.name,
-          code: optimized.code,
-          folderId: m.folderId,
-          aberto: false,
-          ordemAbertura: 0,
-        });
+    transpiledDepModules.forEach((m) => {
+      if (excludedPrunedModules.has(m.name)) return;
+      this.reportSugarDiagnostics(`data7_modules/${m.name}.bas`, m.diagnostics, onWarning);
+      const code = moduleCode(m.name, m.code);
+      if (!code) return;
+      modulesToCompile.push({
+        name: m.name,
+        code,
+        folderId: m.folderId,
+        aberto: false,
+        ordemAbertura: 0,
       });
     });
 
@@ -1926,6 +1912,17 @@ export class Builder {
         uglifySymbols = uglified.symbols ?? [];
       });
     }
+
+    BuildPipelineProfiler.measure("minify", () => {
+      const mainMinified = this.optimizeCodeWithMap(mainCode, optimizationOptions, stripComments);
+      mainCode = mainMinified.code;
+      composeModuleLineMap("Principal", mainMinified.lineMap);
+      for (const module of modulesToCompile) {
+        const minified = this.optimizeCodeWithMap(module.code, optimizationOptions, stripComments);
+        module.code = minified.code;
+        composeModuleLineMap(module.name, minified.lineMap);
+      }
+    });
     if (stackTraceOn && stackTraceLocationMode === "generated") {
       mainCode = rewriteGeneratedStackTraceLocations(mainCode, "Principal");
       for (const module of modulesToCompile) {

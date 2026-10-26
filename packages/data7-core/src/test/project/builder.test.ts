@@ -1294,6 +1294,47 @@ End Namespace
         );
       });
     });
+
+    test("stripComments does not drop keep-name before uglify", async () => {
+      await withTempDir(async (tmp) => {
+        seedProject(tmp);
+        const configPath = path.join(tmp, "data7.json");
+        const config = JSON.parse(fs.readFileSync(configPath, "utf-8")) as {
+          build?: unknown;
+        };
+        config.build = {
+          optimization: {
+            sourceMap: false,
+            minify: { enabled: true, stripComments: true, collapseWhitespace: false },
+            prune: { enabled: false },
+            uglify: { enabled: true },
+          },
+        };
+        fs.writeFileSync(configPath, JSON.stringify(config, null, 2), "utf-8");
+        fs.writeFileSync(
+          path.join(tmp, "src", "Principal.bas"),
+          `Namespace mod_app
+  Class Program
+    Sub Main()
+      ' @data7:keep-name
+      Dim CodContaFinanceira As String
+      Dim scratch As String
+      CodContaFinanceira = scratch
+    End Sub
+  End Class
+End Namespace
+`,
+          "utf-8",
+        );
+
+        const destXml = path.join(tmp, "TestProject.7Proj");
+        Builder.buildProject(tmp, destXml);
+        const xml = fs.readFileSync(destXml, "utf-8");
+        assert.match(xml, /Dim CodContaFinanceira/);
+        assert.doesNotMatch(xml, /Dim scratch/i);
+        assert.doesNotMatch(xml, /@data7:keep-name/);
+      });
+    });
   });
 });
 

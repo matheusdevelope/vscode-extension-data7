@@ -21,6 +21,11 @@ export interface ModuleReference {
   };
 }
 
+export interface StripCommentsOptions {
+  /** When the comment matches, leave the line unchanged (code + comment). */
+  readonly preserveComment?: (comment: string) => boolean;
+}
+
 export class DependencyScanner {
   public static collectModuleReferences(content: string): ModuleReference[] {
     try {
@@ -111,14 +116,16 @@ export class DependencyScanner {
     return ignoredNames.has(lower);
   }
 
-  public static stripComments(line: string): string {
-    const trimmed = line.trim().toLowerCase();
+  public static stripComments(line: string, options?: StripCommentsOptions): string {
+    const trimmed = line.trim();
+    const trimmedLower = trimmed.toLowerCase();
     if (
-      trimmed.startsWith("'") ||
-      trimmed.startsWith("rem ") ||
-      trimmed === "rem" ||
-      trimmed.startsWith("rem\t")
+      trimmedLower.startsWith("'") ||
+      trimmedLower.startsWith("rem ") ||
+      trimmedLower === "rem" ||
+      trimmedLower.startsWith("rem\t")
     ) {
+      if (options?.preserveComment?.(trimmed)) return line;
       return "";
     }
 
@@ -134,6 +141,8 @@ export class DependencyScanner {
         continue;
       }
       if (!inString && char === "'") {
+        const comment = line.slice(index);
+        if (options?.preserveComment?.(comment)) return line;
         return line.slice(0, index);
       }
     }

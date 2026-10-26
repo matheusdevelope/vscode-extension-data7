@@ -35,6 +35,27 @@ describe("DependencyScanner", () => {
       );
     });
 
+    test("keeps matching comments when preserveComment returns true", () => {
+      assert.equal(
+        DependencyScanner.stripComments("' @data7:keep-name", {
+          preserveComment: (comment) => comment.includes("@data7:keep-name"),
+        }),
+        "' @data7:keep-name",
+      );
+      assert.equal(
+        DependencyScanner.stripComments("Dim x As String ' @data7:keep-name", {
+          preserveComment: (comment) => comment.includes("@data7:keep-name"),
+        }),
+        "Dim x As String ' @data7:keep-name",
+      );
+      assert.equal(
+        DependencyScanner.stripComments("Dim x As String ' other", {
+          preserveComment: (comment) => comment.includes("@data7:keep-name"),
+        }),
+        "Dim x As String ",
+      );
+    });
+
     test("keeps escaped double quotes inside string literals", () => {
       const line = `Dim command As String = "$l.Prefixes.Add(""http://+:8080/"")" ' comment`;
       assert.equal(

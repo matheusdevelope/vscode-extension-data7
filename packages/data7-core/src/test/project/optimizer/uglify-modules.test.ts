@@ -1,7 +1,7 @@
 import "../../_setup/global-hooks";
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
-import { uglifyBuildModules } from "../../../project/optimizer";
+import { minifyData7Text, uglifyBuildModules } from "../../../project/optimizer";
 
 describe("uglifyBuildModules", () => {
   test("is a no-op when disabled", () => {
@@ -95,6 +95,124 @@ End Sub
     assert.doesNotMatch(principal, /\bSub InternalHelper\b/i);
     assert.match(principal, /\.Show\s*\(/i);
     assert.match(principal, /Forms\.TForm/i);
+  });
+
+  test("preserves keep-name on script-level Dim locals and their uses", () => {
+    const result = uglifyBuildModules(
+      [
+        {
+          moduleName: "Principal",
+          fileUri: "Principal.bas",
+          code: `
+Imports mod_pix_app
+
+' @data7:keep-name
+Dim CodContaFinanceira As String
+' @data7:keep-name
+Dim TxID As String
+' @data7:keep-name
+Dim TituloProcessoTabela As String
+Dim scratch As String
+
+If TituloProcessoTabela.Trim.ToUpper() = "CONSULTAR" Or TituloProcessoTabela.ToUpper() = "CONSULTAR PIX" Then
+   PixApp.Run(CodContaFinanceira, TxID)
+Else
+   PixApp.Run()
+End If
+scratch = CodContaFinanceira
+`,
+        },
+        {
+          moduleName: "mod_pix_app",
+          fileUri: "mod_pix_app.bas",
+          code: `
+Namespace PixApp
+  Sub Run()
+  End Sub
+End Namespace
+`,
+        },
+      ],
+      { enabled: true },
+    );
+
+    const principal = result.modules.get("Principal") ?? "";
+    assert.match(principal, /\bDim CodContaFinanceira\b/);
+    assert.match(principal, /\bDim TxID\b/);
+    assert.match(principal, /\bDim TituloProcessoTabela\b/);
+    assert.doesNotMatch(principal, /\bDim scratch\b/i);
+    assert.match(principal, /\(CodContaFinanceira, TxID\)/);
+    assert.match(principal, /\bTituloProcessoTabela\./);
+  });
+
+  test("preserves keep-name on method-local Dim and same-line trailing comment", () => {
+    const result = uglifyBuildModules(
+      [
+        {
+          moduleName: "Principal",
+          fileUri: "Principal.bas",
+          code: `
+Namespace App
+  Class TApp
+    Public Sub Run()
+      ' @data7:keep-name
+      Dim keptLocal As String
+      Dim renamedLocal As String
+      Dim trailingKept As String ' @data7:keep-name
+      keptLocal = renamedLocal
+      trailingKept = keptLocal
+    End Sub
+  End Class
+End Namespace
+
+Sub Main()
+  Dim app As New App.TApp()
+  app.Run()
+End Sub
+`,
+        },
+      ],
+      { enabled: true },
+    );
+
+    const principal = result.modules.get("Principal") ?? "";
+    assert.match(principal, /\bDim keptLocal\b/);
+    assert.match(principal, /\bDim trailingKept\b/);
+    assert.doesNotMatch(principal, /\bDim renamedLocal\b/i);
+    assert.match(principal, /\bkeptLocal = /);
+    assert.match(principal, /\btrailingKept = keptLocal\b/);
+  });
+
+  test("keep-name survives stripComments when preserveKeepDirectives is set", () => {
+    const source = `
+Namespace App
+  Class TApp
+    Public Sub Run()
+      ' @data7:keep-name
+      Dim CodContaFinanceira As String
+      Dim scratch As String
+      CodContaFinanceira = scratch
+    End Sub
+  End Class
+End Namespace
+
+Sub Main()
+  Dim app As New App.TApp()
+  app.Run()
+End Sub
+`;
+    const stripped = minifyData7Text(source, {
+      enabled: true,
+      stripComments: true,
+      preserveKeepDirectives: true,
+    });
+    const result = uglifyBuildModules(
+      [{ moduleName: "Principal", fileUri: "Principal.bas", code: stripped }],
+      { enabled: true },
+    );
+    const principal = result.modules.get("Principal") ?? "";
+    assert.match(principal, /\bDim CodContaFinanceira\b/);
+    assert.doesNotMatch(principal, /\bDim scratch\b/i);
   });
 
   test("keeps New and Free method names", () => {

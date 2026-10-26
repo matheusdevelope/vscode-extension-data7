@@ -23,7 +23,8 @@ export interface UglifyResult {
  * Aggressive symbol renaming for build output.
  * Renames user namespaces/types/members/locals to short identifiers while
  * preserving System Library names, language keywords, `Main`/`New`/`Free`,
- * and declarations marked `@data7:keep-name` / `@data7:external-api`.
+ * and declarations marked `@data7:keep-name` / `@data7:external-api`
+ * (namespaces, types, members, and local `Dim`/`Const`).
  */
 export function uglifyBuildModules(
   modules: readonly UglifyModuleInput[],
@@ -56,7 +57,7 @@ export function uglifyBuildModules(
   const result = new Map<string, string>();
   const lineMaps = new Map<string, number[]>();
   for (const module of parsed) {
-    applyUglifyRenames(module.unit, maps);
+    applyUglifyRenames(module.unit, maps, module.code);
     const serialized = serializeUnitWithMap(module.unit, {
       eol: module.code.includes("\r\n") ? "\r\n" : "\n",
       ...BUILD_SERIALIZE_OPTIONS,

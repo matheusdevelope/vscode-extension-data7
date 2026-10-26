@@ -1,3 +1,4 @@
+import { KEEP_DIRECTIVE_PATTERN } from "../../../analysis/declaration-reachability";
 import { DependencyScanner } from "../../../analysis/dependency-scanner";
 
 export interface TextMinifyOptions {
@@ -5,6 +6,11 @@ export interface TextMinifyOptions {
   readonly stripComments: boolean;
   /** When true (and enabled), collapse whitespace outside strings. Default should be false. */
   readonly collapseWhitespace?: boolean;
+  /**
+   * Keep `@data7:keep` / `keep-name` / `entrypoint` / `external-api` comments so a later
+   * uglify pass can still see them. Builder minify-after-uglify leaves this off.
+   */
+  readonly preserveKeepDirectives?: boolean;
 }
 
 export interface MinifyWithMapResult {
@@ -48,7 +54,12 @@ export function minifyData7TextWithMap(
     let cleanLine = lines[inputIndex] ?? "";
 
     if (stripComments) {
-      cleanLine = DependencyScanner.stripComments(cleanLine);
+      cleanLine = DependencyScanner.stripComments(
+        cleanLine,
+        options.preserveKeepDirectives === true
+          ? { preserveComment: (comment) => KEEP_DIRECTIVE_PATTERN.test(comment) }
+          : undefined,
+      );
     }
 
     if (collapseWhitespace) {

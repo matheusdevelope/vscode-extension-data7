@@ -9,7 +9,7 @@ Este arquivo acompanha a implementação de `minify`, `prune` por declaração, 
 - `minify` é só textual (`stripComments`, `collapseWhitespace`); default de `collapseWhitespace` é `false`.
 - `uglify` deve ser agressivo: declarações de usuário podem ser renomeadas; System Library / `@data7:keep-name` não.
 - Source map é requisito do pipeline, não recurso posterior.
-- Ordem fixa: `prune → minify → uglify`.
+- Ordem fixa: `prune → uglify → minify` (minify por último para `stripComments` não apagar `@data7:keep-name` antes do rename).
 - O build original/debug deve continuar disponível para abrir e debugar na IDE nativa.
 
 ## Backlog
