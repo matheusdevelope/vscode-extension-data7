@@ -6,46 +6,46 @@ import { selectPublishableModuleSources } from "./module-source-packaging";
 
 export const MODULE_README_FILENAME = "README.md";
 
-export const MODULE_README_PROMPT = `Gere um único README.md na raiz deste projeto Data7. O arquivo é o contrato do módulo para agentes de IA: quem consome o módulo deve conseguir usar a API sem abrir cada .bas. Só abra implementação se precisar confirmar um detalhe que não está no fonte público.
+export const MODULE_README_PROMPT = `Generate a single README.md at the root of this Data7 project. This file is the module contract for AI agents: consumers of the module must be able to use the API without opening every .bas file. Only open implementation files if you need to confirm a detail that is not clear from the public source.
 
-Objetivo
-- Descrever o módulo em si: finalidade, recursos, namespaces, tipos, métodos, parâmetros, o que entra, o que sai.
-- Ser uma casca da implementação real, não um tutorial da linguagem Data7.
-- Não inventar API. Leia os .bas públicos e documente só o que existe.
+Goal
+- Describe the module itself: purpose, capabilities, namespaces, types, methods, parameters, inputs, and outputs.
+- Serve as a contract shell of the real implementation, not a Data7 language tutorial.
+- Do not invent APIs. Read the public .bas files and document only what actually exists.
 
-Não incluir (o MCP da linguagem Data7 já cobre)
-- Regras de sintaxe: Sub New / MyBase.New, Sub Free / MyBase.Free, Dispose, Dim com o mesmo nome do tipo, Property Set via _setX, Create/Register reservados, Shared Function devolvendo objeto, IsValue(TEnum), atribuição aninhada, pragma, case-insensitive da linguagem, “um namespace por arquivo”, “chame Enun com ()”.
-- Seção do tipo “Regras Data7 que quebram o consumidor”.
-- Não ensinar TTObject, TTList, Enun ou VCL. Mencione um tipo da linguagem só se for parâmetro/retorno deste módulo.
+Do NOT include (already covered by the Data7 language MCP)
+- Syntax rules: Sub New / MyBase.New, Sub Free / MyBase.Free, Dispose, Dim with the same name as a type, Property Set via _setX, reserved Create/Register, Shared Function returning an object, IsValue(TEnum), nested assignment, pragma, language case-insensitivity, "one namespace per file", "call Enun with ()".
+- Any section like "Data7 rules that break consumers".
+- Do not teach TTObject, TTList, Enun, or VCL. Mention a language type only if it appears as a parameter or return type of this module.
 
-Incluir
-1. Título = nome do módulo. 2–4 frases: o que faz, o que NÃO faz (fica no consumidor), versão, dependências (data7.json).
-2. Aviso curto: este arquivo é o contrato; não abrir os .bas para usar.
-3. “Como usar (mínimo)”: um bloco Basic real, compilável, com o happy path. Comentários só do módulo (o que cada linha configura).
-4. “Mapa de namespaces”: tabela Arquivo | Namespace | Tipos. Um namespace por arquivo, como no projeto.
-5. Seções por área do módulo (não por arquivo solto). Para cada tipo público:
-   - papel em uma frase
-   - membros relevantes em tabela ou casca Basic (assinatura + comentário in/out)
-   - defaults e valores sentinela do módulo (-1, string vazia, Selected=True, etc.)
-   - o que lança, o que devolve NULL, o que é no-op
-6. Fluxos internos só quando forem complexos e afetarem o uso: ordem das fases, como o header é achado, o que é ignorado, o que Selected filtra, quando Close grava, como o catálogo resolve string→tipo.
-7. “Extensão (projeto consumidor)”: como herdar/registrar tipos deste módulo. Sem UI neste core, se o módulo não tiver UI.
-8. “Notas do módulo”: 4–8 bullets só de comportamento DESTE código (posse de listas, flags, persistência, testes canônicos). Nada de linguagem.
+Include
+1. Title = module name. 2-4 sentences: what it does, what it does NOT do (belongs to the consumer), version, dependencies (data7.json).
+2. Short notice: this file is the contract; do not open .bas files to use the module.
+3. "Quick Start (Minimal)": a real, compilable Basic snippet showing the happy path. Comments only about the module (what each line configures).
+4. "Namespace Map": table File | Namespace | Types. One namespace per file, matching the project.
+5. Sections grouped by module area (not loose per file). For each public type:
+   - one-sentence role
+   - relevant members in a table or Basic shell (signature + in/out comment)
+   - module defaults and sentinel values (-1, empty string, Selected=True, etc.)
+   - what throws, what returns NULL, what is a no-op
+6. Internal flows only when complex and relevant to usage: phase order, how headers are detected, what is ignored, what Selected filters, when Close writes, how the catalog resolves string->type.
+7. "Extending (Consumer Project)": how to inherit/register types from this module. No UI in this core section if the module has no UI.
+8. "Module Notes": 4-8 bullets covering only behavior of THIS code (list ownership, flags, persistence, canonical tests). Nothing about general language rules.
 
-Forma
-- Português. Nomes de tipo/método/arquivo em \`backticks\`.
-- Casca Basic, não implementação copiada. Sem corpos de método; no máximo comentários numerados do algoritmo.
-- Tabelas para propriedades. Blocos Basic para construtores, métodos e Enuns.
-- Documente Add/Make/MakeByName se for essa a API; não diga o que é palavra reservada.
-- Contratos de string do módulo (ListaOpcoes, filtros, extensões) entram com exemplo literal.
-- Hooks Overridable: liste o nome e a finalidade, sem o corpo.
-- Ignore ToString/Clone/AssignFrom/GetID/Free/Dispose salvo se tiverem semântica especial neste módulo.
-- Principal.bas e testes: cite o entrypoint de teste se existir (ex. TXxxxTests.RunAll) e o que ele cobre. Não documente o runner.
+Format
+- Write the README.md in English. Put type/method/file names in \`backticks\`.
+- Basic shell, not copied implementation. No method bodies; at most numbered algorithm comments.
+- Tables for properties. Basic blocks for constructors, methods, and Enuns.
+- Document Add/Make/MakeByName if that is the API; do not explain what is a reserved keyword.
+- Module string contracts (ListaOpcoes, filters, extensions) must include literal examples.
+- Overridable hooks: list name and purpose, without body.
+- Ignore ToString/Clone/AssignFrom/GetID/Free/Dispose unless they have special semantics in this module.
+- Principal.bas and tests: mention the test entrypoint if one exists (e.g. TXxxxTests.RunAll) and what it covers. Do not document the runner.
 
-Critério de pronto
-- Um agente consegue montar, estender e chamar o módulo só com este README.
-- Zero parágrafos de “como se escreve Data7”.
-- Nenhuma assinatura que não exista no fonte.`;
+Definition of Done
+- An agent can assemble, extend, and call the module using only this README.
+- Zero paragraphs explaining "how to write Data7".
+- No signature that does not exist in the source.`;
 
 export class MissingModuleReadmeError extends Error {
   public readonly suggestedPrompt = MODULE_README_PROMPT;

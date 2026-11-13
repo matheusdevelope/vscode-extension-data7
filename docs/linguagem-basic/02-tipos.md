@@ -19,6 +19,10 @@ Public Nome As String
 ReadOnly Adm As CardAdm
 ```
 
+> **Regras de colisão e escopo de `Dim`**:
+> - **Case-insensitive vs. nomes de tipos**: nunca declare variável, parâmetro ou campo com o mesmo nome de um tipo no escopo (local, importado via `Imports` ou global), mesmo em cases diferentes. Ex.: `Dim field As Field = New Field()` é **inválido**; use `Dim itemField As Field = New Field()`.
+> - **Sem escopo de bloco**: `If`, `For`, `For Each`, `While`, `Select` e `Try` **não** fecham escopo — eles compartilham o escopo do pai (método, classe ou namespace). Declarar `Dim x` em dois blocos `If` ou dois loops `For` dentro do mesmo método causa erro de variável redeclarada; declare `Dim x` uma única vez antes dos blocos ou use nomes distintos.
+
 ## Primitivos
 
 A lista canônica vive em [`src/utils/primitive-types.ts`](../../src/utils/primitive-types.ts). Os primitivos relevantes em código de aplicação:

@@ -4,7 +4,11 @@
 
 ## 0. Hierarquia de coleções
 
-Para **código novo**, prefira os recursos modernos da extensão antes de padrões legados:
+Para **código novo**, adote também estas convenções:
+
+- **Código em inglês, textos de tela em português**: escreva todos os identificadores (namespaces, classes, enums, propriedades, métodos, parâmetros, variáveis), comentários e `README.md` de módulos em **inglês**; mantenha em **português** apenas as strings finais exibidas ao usuário em tela (títulos, labels, botões, mensagens).
+
+Prefira os recursos modernos da extensão antes de padrões legados:
 
 | Cenário | Preferir | Fallback legado |
 |---|---|---|
@@ -363,7 +367,7 @@ End Namespace
 ' Namespace mod.card.record
 ```
 
-Convenção: nome do arquivo ≈ nome do namespace (`mod_card_record.bas` → `Namespace mod_card_record`).
+Convenção: nome exclusivo do arquivo = nome exclusivo do namespace (`mod_card_record.bas` → `Namespace mod_card_record`). **Nunca** declare o mesmo `Namespace` em mais de um arquivo `.bas`: mantenha unidades pequenas, granulares e isoladas por conceito/categoria (SOLID/DRY, OO, injeção de dependências, generics e sobrescritas), organizadas em `src/<categoria>/`, `src/tests/` e `src/principal.bas`.
 
 ## 11. Imports no topo, sem self-import e sem ciclos
 

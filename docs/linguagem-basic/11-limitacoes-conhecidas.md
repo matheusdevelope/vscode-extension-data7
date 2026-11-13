@@ -173,6 +173,39 @@ End Try
 
 **Workaround atual de tooling**: sugar `Using x As New T(...) / ... / End Using` expande para `Try/Finally/x.Free()` (vide [10-acucares-atuais.md § B2](./10-acucares-atuais.md#fase-b--inicializacao-e-objeto)).
 
+### 21. Sem escopo de bloco (`If` / `For` compartilham o escopo do pai)
+
+Blocos `If ... End If`, `For ... Next`, `For Each ... Next`, `While ... End While`, `Select ... End Select` e `Try ... End Try` **não** fecham escopo de variável: eles compartilham o escopo do pai (método, classe ou namespace).
+
+```basic
+' ERRADO — variável redeclarada no mesmo método:
+If condicao Then
+   Dim item As String = "A"
+Else
+   Dim item As String = "B"
+End If
+
+' CERTO — declare uma vez antes do bloco (ou use nomes distintos):
+Dim item As String = ""
+If condicao Then
+   item = "A"
+Else
+   item = "B"
+End If
+```
+
+### 22. Case-insensitive: variável não pode colidir com nome de tipo
+
+Como identificadores são **case-insensitive**, declarar uma variável, parâmetro ou campo com o mesmo nome de qualquer tipo visível no escopo (declarado no arquivo, importado via `Imports` ou da System Library) causa erro mesmo com capitalização diferente:
+
+```basic
+' ERRADO — `field` colide com o tipo `Field`:
+Dim field As Field = New Field()
+
+' CERTO — use um identificador diferente:
+Dim itemField As Field = New Field()
+```
+
 ## Limitações da System Library
 
 Adicionais ao runtime — esses **podem** mudar conforme a extensão evolui:

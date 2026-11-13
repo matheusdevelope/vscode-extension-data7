@@ -6,6 +6,9 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
+- **Publicação e sincronização de módulos — contrato `README.md` obrigatório:** a publicação local e online (e o CLI) passa a exigir `README.md` (ou `readme.md`) não vazio na raiz ao lado de `data7.json`, copia esse arquivo para o pacote publicado com prompt em inglês sugerido para gerá-lo, e a sincronização de `data7_modules/` preserva e importa o `README.md` de cada módulo.
+- **MCP — instruções iniciais de arquitetura, escopo, idioma e módulos:** o handshake `initialize` do MCP (e `data7://idioms` / `data7://meta/snapshot`) passa a orientar agentes de IA a consultar `README.md` em `data7_modules/` sem editar a pasta, manter o `README.md` da raiz sincronizado, escrever código em inglês (mantendo em português apenas textos finais exibidos em tela), evitar colisões case-insensitive entre variáveis e tipos, respeitar que `If`/`For` não fecham escopo, adotar design granular/SOLID/DRY com um `Namespace` exclusivo por arquivo `.bas` e organizar projetos em `src/<categoria>/`, `src/tests/` e `src/principal.bas`.
+- **Linguagem — palavras reservadas `Register` e `Create`:** adicionadas à lista de keywords e à gramática TextMate.
 - **Generics — `ElseIf` em metaprogramação:** templates aceitam `<# ElseIf ... Then #>` e `<# Else If ... Then #>` na mesma cadeia de `<# If #>`. O primeiro ramo verdadeiro vence; `Else` só materializa se nenhum anterior foi tomado. Vale no corpo de métodos e em membros de classe.
 
 ### Corrigido

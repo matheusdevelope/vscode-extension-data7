@@ -1,6 +1,8 @@
 # 04 — Controle de fluxo
 
 > Estruturas de fluxo: condicionais, loops, switch, exceções e blocos auxiliares.
+>
+> **Atenção ao escopo de variáveis**: blocos `If`, `For`, `For Each`, `While`, `Select` e `Try` **não** criam nem fecham escopo próprio — todas as declarações `Dim` dentro deles pertencem ao escopo do pai (método `Sub`/`Function`, classe ou namespace). Nunca declare `Dim x` com o mesmo nome (case-insensitive) em dois `If`s, ramos `If`/`Else` ou loops `For` do mesmo método; declare uma vez antes dos blocos ou use nomes diferentes.
 
 ## `If` / `ElseIf` / `Else`
 

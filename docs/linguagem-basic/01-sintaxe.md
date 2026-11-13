@@ -127,6 +127,7 @@ Tags em comentário do header têm significado para a extensão e para o Builder
 ## Identificadores
 
 - **Case-insensitive**. `me`, `Me`, `ME` são equivalentes. `myList`, `MyList`, `mylist` referenciam a mesma variável.
+- **Nunca use o mesmo nome de um tipo como nome de variável, parâmetro ou campo** (em qualquer capitalização). Como a linguagem é case-insensitive, `Dim field As Field = New Field()` causa erro de colisão com o tipo `Field`, seja ele declarado no arquivo atual, em um `Namespace` importado via `Imports` ou na System Library/escopo global. Use sempre um identificador distinto (ex.: `Dim itemField As Field = New Field()`).
 - Caracteres aceitos: `[A-Za-z_][A-Za-z0-9_]*`.
 - Acentos não são aceitos em identificadores (mas são aceitos em literais string).
 - Declarações `Namespace` usam exatamente esse charset — **nunca** pontos no nome do namespace.

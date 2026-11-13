@@ -105,6 +105,7 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
       assert.match(err.message, /README\.md/);
       assert.match(err.message, /agentes de IA/);
       assert.equal(err.suggestedPrompt, MODULE_README_PROMPT);
+      assert.match(err.suggestedPrompt, /Write the README\.md in English/);
       return true;
     });
   });

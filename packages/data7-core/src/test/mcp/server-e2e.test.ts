@@ -53,6 +53,25 @@ describe("MCP server e2e — initialization instructions", () => {
     assert.match(instructions, /NUNCA edite/i);
     assert.match(instructions, /projetos isolados publicados separadamente/i);
     assert.match(instructions, /descartada no próximo build/i);
+    assert.match(instructions, /atualize também o arquivo `README\.md` da raiz/i);
+  });
+
+  test("initialize warns about case-insensitive type collisions, flat block scope and English code convention", () => {
+    const instructions = client.getInstructions() ?? "";
+    assert.match(instructions, /case-insensitive/i);
+    assert.match(instructions, /Dim field As Field/);
+    assert.match(instructions, /If.*For.*NÃO fecham escopo/i);
+    assert.match(instructions, /código em inglês/i);
+    assert.match(instructions, /português.*textos finais exibidos em tela/i);
+  });
+
+  test("initialize enforces unique namespace per file, granular SOLID/DRY design and src folder structure", () => {
+    const instructions = client.getInstructions() ?? "";
+    assert.match(instructions, /Um `Namespace` exclusivo por arquivo/i);
+    assert.match(instructions, /SOLID \/ DRY/i);
+    assert.match(instructions, /injeção de dependências/i);
+    assert.match(instructions, /src\/tests\//);
+    assert.match(instructions, /src\/principal\.bas/);
   });
 });
 
@@ -88,6 +107,9 @@ describe("MCP server e2e — resource reads", () => {
     assert.match(text, /data7_modules/);
     assert.match(text, /README\.md/i);
     assert.match(text, /descartada no próximo build/i);
+    assert.match(text, /case-insensitive/i);
+    assert.match(text, /If.*For.*NÃO fecham escopo/i);
+    assert.match(text, /código em inglês/i);
     assert.match(text, /Hierarquia de coleções/);
     assert.match(text, /array-list/);
     assert.match(text, /Namespaces e Imports/);
