@@ -560,7 +560,7 @@ export class ProjectService {
 
           vscode.window.showInformationMessage(
             `Projeto '${projectName}' aberto com sucesso. ` +
-            (syncedCount > 0 ? `${syncedCount} dependências sincronizadas.` : ""),
+              (syncedCount > 0 ? `${syncedCount} dependências sincronizadas.` : ""),
           );
 
           // Auto-scan dependencies disabled temporarily

@@ -58,7 +58,7 @@
       "patterns": [
         {
           "name": "keyword.control.d7basic",
-          "match": "(?i)\\b(MustOverride|MustInherit|Overridable|AddHandler|Implements|ParamArray|RaiseEvent|WithEvents|AddressOf|Interface|Namespace|Narrowing|Overloads|Overrides|Protected|Structure|WriteOnly|Continue|Delegate|Function|Inherits|Operator|Optional|Property|ReadOnly|SyncLock|Widening|Declare|Default|Finally|GetType|Handles|Imports|MyClass|Partial|Private|Shadows|TryCast|CShort|ElseIf|Friend|Global|Module|MyBase|Option|Public|Resume|Return|Select|Shared|Static|TypeOf|Alias|ByRef|ByVal|Catch|CBool|CByte|CChar|CDate|Class|Const|CType|Erase|Error|Event|ReDim|Throw|Until|Using|While|Call|Case|CDbl|CDec|CInt|CLng|CObj|CSng|CStr|Each|Else|Enum|Enun|Exit|GoTo|Loop|Next|Step|Stop|Then|When|With|Dim|End|For|Get|Let|Lib|New|REM|Set|Sub|Try|As|Do|If|In|Me|Of|On|To)\\b"
+          "match": "(?i)\\b(MustOverride|MustInherit|Overridable|AddHandler|Implements|ParamArray|RaiseEvent|WithEvents|AddressOf|Interface|Namespace|Narrowing|Overloads|Overrides|Protected|Structure|WriteOnly|Continue|Delegate|Function|Inherits|Operator|Optional|Property|ReadOnly|Register|SyncLock|Widening|Declare|Default|Finally|GetType|Handles|Imports|MyClass|Partial|Private|Shadows|TryCast|Create|CShort|ElseIf|Friend|Global|Module|MyBase|Option|Public|Resume|Return|Select|Shared|Static|TypeOf|Alias|ByRef|ByVal|Catch|CBool|CByte|CChar|CDate|Class|Const|CType|Erase|Error|Event|ReDim|Throw|Until|Using|While|Call|Case|CDbl|CDec|CInt|CLng|CObj|CSng|CStr|Each|Else|Enum|Enun|Exit|GoTo|Loop|Next|Step|Stop|Then|When|With|Dim|End|For|Get|Let|Lib|New|REM|Set|Sub|Try|As|Do|If|In|Me|Of|On|To)\\b"
         },
         {
           "name": "keyword.operator.logical.d7basic",

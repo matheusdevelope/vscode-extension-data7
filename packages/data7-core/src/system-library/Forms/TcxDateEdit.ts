@@ -15,5 +15,4 @@ export const symbols: SystemSymbolInfo[] = [
     description:
       "Especialização de TcxCustomEdit para entradas textuais. Adiciona Text, seleção, hint inline (TextHint), histórico de Undo e operações de caret/clipboard; é a base de todos os editores textuais DevExpress (TextBox, PasswordTextBox, MaskTextBox, MemoTextBox, etc.).",
   },
-
 ];

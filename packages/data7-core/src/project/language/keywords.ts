@@ -20,6 +20,7 @@ export type KeywordNative =
   | "CObj"
   | "Const"
   | "Continue"
+  | "Create"
   | "CShort"
   | "CSng"
   | "CStr"
@@ -83,6 +84,7 @@ export type KeywordNative =
   | "RaiseEvent"
   | "ReadOnly"
   | "ReDim"
+  | "Register"
   | "REM"
   | "Resume"
   | "Return"
@@ -184,6 +186,7 @@ export const KEYWORD_CONFIGS: KeywordConfig[] = [
   kcontrol("CObj", true),
   kcontrol("Const", true),
   kcontrol("Continue", true),
+  kcontrol("Create"),
   kcontrol("CShort", true),
   kcontrol("CSng", true),
   kcontrol("CStr", true),
@@ -247,6 +250,7 @@ export const KEYWORD_CONFIGS: KeywordConfig[] = [
   kcontrol("RaiseEvent"),
   kcontrol("ReadOnly", true),
   kcontrol("ReDim"),
+  kcontrol("Register"),
   kcontrol("REM"),
   kcontrol("Resume"),
   kcontrol("Return"),
