@@ -5,6 +5,7 @@ import { normalizeImportedModuleSources } from "./module-source-packaging";
 import { ManifestRegistry } from "./manifest-registry";
 import { getCoreModulesPath } from "../infra/extension-paths";
 import { logger } from "../infra/logger";
+import { safeJoinInside } from "../utils/path-safety";
 
 export class DependencySynchronizer {
   /**
@@ -86,7 +87,7 @@ export class DependencySynchronizer {
     data7ModulesDir: string,
     synced: string[],
   ): Promise<boolean> {
-    const depDestDir = path.join(data7ModulesDir, depName);
+    const depDestDir = safeJoinInside(data7ModulesDir, depName);
     try {
       const localPrivate = RepositoryQueryService.findLocalPrivateModule(depName);
       if (localPrivate) {
@@ -101,7 +102,7 @@ export class DependencySynchronizer {
         this.deleteDirectorySync(depDestDir);
         fs.mkdirSync(depDestDir, { recursive: true });
         for (const file of onlineFiles) {
-          const destPath = path.join(depDestDir, file.path);
+          const destPath = safeJoinInside(depDestDir, file.path);
           const destDir = path.dirname(destPath);
           if (!fs.existsSync(destDir)) {
             fs.mkdirSync(destDir, { recursive: true });

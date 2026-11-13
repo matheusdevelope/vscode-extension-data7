@@ -5,6 +5,10 @@ import * as fs from "fs";
 import * as path from "path";
 import { mock } from "node:test";
 import { ModuleOrchestrator } from "../../modules/module-orchestrator";
+import {
+  MissingModuleReadmeError,
+  MODULE_README_PROMPT,
+} from "../../modules/module-publish-validation";
 import { RepositoryQueryService } from "../../modules/repository-query-service";
 
 describe("ModuleOrchestrator - publishModuleLocally", () => {
@@ -79,6 +83,32 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
     );
   });
 
+  test("throws MissingModuleReadmeError when README.md is missing at module root", async () => {
+    fs.writeFileSync(
+      path.join(tempWorkspace, "data7.json"),
+      JSON.stringify({
+        nome: "ModuloTeste",
+        opcoes: { versao: "1.0.0.0" },
+      }),
+    );
+    const srcDir = path.join(tempWorkspace, "src");
+    fs.mkdirSync(srcDir);
+    // A README inside src/ does not satisfy the root requirement (same level as data7.json)
+    fs.writeFileSync(path.join(srcDir, "README.md"), "# Wrong location\n");
+    fs.writeFileSync(
+      path.join(srcDir, "ModuloTeste.bas"),
+      "Namespace ModuloTeste\n   Class TClient\n   End Class\nEnd Namespace\n",
+    );
+
+    await assert.rejects(ModuleOrchestrator.publishModuleLocally(tempWorkspace), (err: unknown) => {
+      assert.ok(err instanceof MissingModuleReadmeError);
+      assert.match(err.message, /README\.md/);
+      assert.match(err.message, /agentes de IA/);
+      assert.equal(err.suggestedPrompt, MODULE_README_PROMPT);
+      return true;
+    });
+  });
+
   test("throws error when src directory does not exist", async () => {
     fs.writeFileSync(
       path.join(tempWorkspace, "data7.json"),
@@ -87,6 +117,7 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "README.md"), "# ModuloTeste\n");
 
     await assert.rejects(
       ModuleOrchestrator.publishModuleLocally(tempWorkspace),
@@ -102,6 +133,7 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "README.md"), "# ModuloTeste\n");
     fs.mkdirSync(path.join(tempWorkspace, "src"));
 
     await assert.rejects(
@@ -118,6 +150,7 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "README.md"), "# ModuloTeste\n");
     const srcDir = path.join(tempWorkspace, "src");
     fs.mkdirSync(srcDir);
 
@@ -141,6 +174,7 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "README.md"), "# ModuloTeste\n");
     const srcDir = path.join(tempWorkspace, "src");
     fs.mkdirSync(srcDir);
     fs.writeFileSync(path.join(srcDir, "Principal.bas"), "Dim app As New TApp()\napp.Run()\n");
@@ -159,6 +193,7 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "readme.md"), "# ModuloTeste\nContrato do módulo.\n");
     const srcDir = path.join(tempWorkspace, "src");
     fs.mkdirSync(srcDir);
 
@@ -177,6 +212,10 @@ describe("ModuleOrchestrator - publishModuleLocally", () => {
     assert.ok(
       fs.existsSync(path.join(expectedModuleDir, "data7.json")),
       "data7.json should be copied",
+    );
+    assert.ok(
+      fs.existsSync(path.join(expectedModuleDir, "README.md")),
+      "README.md should be copied",
     );
     assert.ok(
       !fs.existsSync(path.join(expectedModuleDir, "src", "Principal.bas")),

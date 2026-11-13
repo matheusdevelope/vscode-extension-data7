@@ -94,3 +94,4 @@ export * from "./modules/manifest-registry";
 export * from "./modules/repository-query-service";
 export * from "./modules/dependency-synchronizer";
 export * from "./modules/module-orchestrator";
+export * from "./modules/module-publish-validation";

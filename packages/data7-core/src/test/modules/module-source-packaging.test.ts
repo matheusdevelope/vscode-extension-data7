@@ -194,4 +194,69 @@ describe("DependencySynchronizer import normalization", () => {
       fs.existsSync(path.join(tempWorkspace, "data7_modules", "Tables", "src", "TablesSql.bas")),
     );
   });
+
+  test("sync preserves root README.md for local modules", async () => {
+    const moduleDir = path.join(tempHomedir, ".data7", "local_modules", "mod_local_doc");
+    const srcDir = path.join(moduleDir, "src");
+    fs.mkdirSync(srcDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(moduleDir, "data7.json"),
+      JSON.stringify({ nome: "mod_local_doc", opcoes: { versao: "1.0.0.0" } }),
+    );
+    fs.writeFileSync(path.join(moduleDir, "README.md"), "# mod_local_doc\nContrato local.\n");
+    fs.writeFileSync(
+      path.join(srcDir, "ModLocalDoc.bas"),
+      "Namespace mod_local_doc\n   Class TApi\n   End Class\nEnd Namespace\n",
+    );
+
+    await DependencySynchronizer.sync(tempWorkspace, { mod_local_doc: "1.0.0.0" });
+
+    const importedDir = path.join(tempWorkspace, "data7_modules", "mod_local_doc");
+    assert.ok(fs.existsSync(path.join(importedDir, "data7.json")));
+    assert.ok(fs.existsSync(path.join(importedDir, "README.md")));
+    assert.equal(
+      fs.readFileSync(path.join(importedDir, "README.md"), "utf-8"),
+      "# mod_local_doc\nContrato local.\n",
+    );
+    assert.ok(fs.existsSync(path.join(importedDir, "src", "ModLocalDoc.bas")));
+  });
+
+  test("sync imports root README.md, data7.json and src for online modules", async () => {
+    const onlineFilesMock = mock.method(
+      RepositoryQueryService,
+      "fetchOnlineModuleFiles",
+      async (moduleName: string) => {
+        if (moduleName !== "mod_online_doc") return undefined;
+        return [
+          {
+            path: "data7.json",
+            content: JSON.stringify({ nome: "mod_online_doc", opcoes: { versao: "2.0.0.0" } }),
+          },
+          {
+            path: "README.md",
+            content: "# mod_online_doc\nContrato online.\n",
+          },
+          {
+            path: "src/ModOnlineDoc.bas",
+            content: "Namespace mod_online_doc\n   Class TOnlineApi\n   End Class\nEnd Namespace\n",
+          },
+        ];
+      },
+    );
+
+    try {
+      await DependencySynchronizer.sync(tempWorkspace, { mod_online_doc: "2.0.0.0" });
+
+      const importedDir = path.join(tempWorkspace, "data7_modules", "mod_online_doc");
+      assert.ok(fs.existsSync(path.join(importedDir, "data7.json")));
+      assert.ok(fs.existsSync(path.join(importedDir, "README.md")));
+      assert.equal(
+        fs.readFileSync(path.join(importedDir, "README.md"), "utf-8"),
+        "# mod_online_doc\nContrato online.\n",
+      );
+      assert.ok(fs.existsSync(path.join(importedDir, "src", "ModOnlineDoc.bas")));
+    } finally {
+      onlineFilesMock.mock.restore();
+    }
+  });
 });

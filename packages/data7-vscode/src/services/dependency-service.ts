@@ -5,6 +5,8 @@ import {
   Builder,
   WorkspaceSymbolIndexer,
   logger,
+  MissingModuleReadmeError,
+  MODULE_README_PROMPT,
   ModuleOrchestrator,
   type ModuleOperationResult,
 } from "@data7/core";
@@ -154,7 +156,7 @@ export class DependencyService {
       return;
     }
 
-    vscode.window.withProgress(
+    await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
         title: "Publicando módulo localmente...",
@@ -164,11 +166,46 @@ export class DependencyService {
         try {
           await ModuleOrchestrator.publishModuleLocally(project.workspaceDir);
           vscode.window.showInformationMessage("Módulo publicado localmente com sucesso!");
-        } catch (err: any) {
-          vscode.window.showErrorMessage(`Falha ao publicar módulo: ${err.message}`);
+        } catch (err: unknown) {
+          await this.handlePublishError(err, "publicar módulo");
         }
       },
     );
+  }
+
+  /**
+   * Presents module publish errors, offering clipboard/editor actions for the suggested
+   * README.md prompt when the failure is a missing root README.md.
+   */
+  public static async handlePublishError(err: unknown, contextLabel: string): Promise<void> {
+    if (err instanceof MissingModuleReadmeError) {
+      const choice = await vscode.window.showErrorMessage(
+        err.message,
+        {
+          modal: true,
+          detail:
+            "Crie um arquivo README.md na raiz do módulo (no mesmo nível de data7.json). Use os botões abaixo para copiar ou abrir o prompt sugerido.",
+        },
+        "Copiar Prompt",
+        "Abrir Prompt",
+      );
+      if (choice === "Copiar Prompt") {
+        await vscode.env.clipboard.writeText(MODULE_README_PROMPT);
+        vscode.window.showInformationMessage(
+          "Prompt para geração do README.md copiado para a área de transferência.",
+        );
+      } else if (choice === "Abrir Prompt") {
+        const doc = await vscode.workspace.openTextDocument({
+          content: MODULE_README_PROMPT,
+          language: "markdown",
+        });
+        await vscode.window.showTextDocument(doc);
+      }
+      return;
+    }
+
+    const message = err instanceof Error ? err.message : String(err);
+    vscode.window.showErrorMessage(`Falha ao ${contextLabel}: ${message}`);
   }
 
   private static async indexData7Modules(workspaceDir: string): Promise<void> {

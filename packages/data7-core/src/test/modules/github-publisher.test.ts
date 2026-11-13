@@ -6,6 +6,7 @@ import * as path from "path";
 import { mock } from "node:test";
 import { GitHubPublisher } from "../../modules/github-publisher";
 import { GitHubAuth } from "../../modules/github-auth";
+import { MissingModuleReadmeError } from "../../modules/module-publish-validation";
 import { RepositoryQueryService } from "../../modules/repository-query-service";
 import { cleanupTempCloneDir, getLegacyTempCloneDir } from "../../modules/temp-clone-dir";
 
@@ -141,6 +142,36 @@ describe("GitHubPublisher - publish", () => {
     );
   });
 
+  test("aborts online publish before auth/fork when README.md is missing at root", async () => {
+    fs.writeFileSync(
+      path.join(tempWorkspace, "data7.json"),
+      JSON.stringify({
+        nome: "helpers",
+        opcoes: { versao: "1.0.0.0" },
+      }),
+    );
+    const srcDir = path.join(tempWorkspace, "src");
+    fs.mkdirSync(srcDir);
+    fs.writeFileSync(
+      path.join(srcDir, "Helper.bas"),
+      "Namespace helpers\n  Class THelper\n  End Class\nEnd Namespace\n",
+    );
+
+    await assert.rejects(
+      GitHubPublisher.publish(tempWorkspace, () => {
+        throw new Error("Auth prompt should not be called");
+      }),
+      (err: unknown) => {
+        assert.ok(err instanceof MissingModuleReadmeError);
+        assert.match(err.message, /README\.md/);
+        assert.match(err.message, /agentes de IA/);
+        return true;
+      },
+    );
+    assert.deepEqual(apiRequests, [], "GitHub API should not be called");
+    assert.deepEqual(executedCommands, [], "Git commands should not run");
+  });
+
   test("successfully requests forks, clones, commits and opens PR", async () => {
     // Setup valid workspace
     fs.writeFileSync(
@@ -150,6 +181,7 @@ describe("GitHubPublisher - publish", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "README.md"), "# helpers\n");
     const srcDir = path.join(tempWorkspace, "src");
     fs.mkdirSync(srcDir);
     fs.writeFileSync(
@@ -213,6 +245,7 @@ describe("GitHubPublisher - publish", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "README.md"), "# forms\n");
     const srcDir = path.join(tempWorkspace, "src");
     fs.mkdirSync(srcDir);
     fs.writeFileSync(
@@ -232,6 +265,10 @@ describe("GitHubPublisher - publish", () => {
           version: "1.0.0.0",
           opcoes: { versao: "1.0.0.0" },
         }),
+      },
+      {
+        path: "README.md",
+        content: "# forms\n",
       },
       {
         path: "src/Form.bas",
@@ -311,6 +348,7 @@ describe("GitHubPublisher - publish", () => {
         opcoes: { versao: "1.0.0.0" },
       }),
     );
+    fs.writeFileSync(path.join(tempWorkspace, "README.md"), "# helpers\n");
     const srcDir = path.join(tempWorkspace, "src");
     fs.mkdirSync(srcDir);
     fs.writeFileSync(

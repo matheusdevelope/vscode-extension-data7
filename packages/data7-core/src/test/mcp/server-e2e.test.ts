@@ -45,6 +45,17 @@ function firstText(result: unknown): string {
 
 import { listOfficialArticles } from "../../mcp/resources/official";
 
+describe("MCP server e2e — initialization instructions", () => {
+  test("initialize delivers data7_modules, README.md and read-only guidance", () => {
+    const instructions = client.getInstructions() ?? "";
+    assert.match(instructions, /data7_modules/);
+    assert.match(instructions, /README\.md/i);
+    assert.match(instructions, /NUNCA edite/i);
+    assert.match(instructions, /projetos isolados publicados separadamente/i);
+    assert.match(instructions, /descartada no próximo build/i);
+  });
+});
+
 describe("MCP server e2e — resource reads", () => {
   test("multi-segment example reads (regression: {+path})", async () => {
     const r = await client.readResource({ uri: "data7://examples/forms/05-grid-com-dados" });
@@ -74,6 +85,9 @@ describe("MCP server e2e — resource reads", () => {
     const text = firstText(r);
     const conventionsIdx = text.indexOf("# 12 — Convenções idiomáticas");
     const limitationsIdx = text.indexOf("# 11 — Limitações conhecidas");
+    assert.match(text, /data7_modules/);
+    assert.match(text, /README\.md/i);
+    assert.match(text, /descartada no próximo build/i);
     assert.match(text, /Hierarquia de coleções/);
     assert.match(text, /array-list/);
     assert.match(text, /Namespaces e Imports/);
@@ -91,8 +105,11 @@ describe("MCP server e2e — resource reads", () => {
   test("meta snapshot reports the capability counts", async () => {
     const r = await client.readResource({ uri: "data7://meta/snapshot" });
     const meta = JSON.parse(firstText(r)) as {
+      instructions: string;
       capabilities: { resources: number; tools: number; prompts: number };
     };
+    assert.match(meta.instructions, /data7_modules/);
+    assert.match(meta.instructions, /README\.md/i);
     assert.equal(meta.capabilities.resources, 10);
     assert.equal(meta.capabilities.tools, 12);
     assert.equal(meta.capabilities.prompts, 5);

@@ -9,6 +9,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { DocsGenerator } from "../../system-library/docs-generator";
+import { MCP_SERVER_INSTRUCTIONS } from "../instructions";
 import { getServerVersion } from "../utils/paths";
 
 const URI = "data7://meta/snapshot";
@@ -16,6 +17,7 @@ const URI = "data7://meta/snapshot";
 interface SnapshotPayload {
   readonly version: string;
   readonly snapshotHash: string;
+  readonly instructions: string;
   readonly namespaces: readonly string[];
   readonly capabilities: {
     readonly resources: number;
@@ -42,6 +44,7 @@ export function registerMeta(server: McpServer, opts: RegisterMetaOptions): void
       const payload: SnapshotPayload = {
         version: getServerVersion(),
         snapshotHash: DocsGenerator.computeSnapshotHash(),
+        instructions: MCP_SERVER_INSTRUCTIONS,
         namespaces: DocsGenerator.getNamespaceNames(),
         capabilities: {
           resources: opts.resourceCount,

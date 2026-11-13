@@ -2,6 +2,7 @@
 import {
   DiagnosticSeverity,
   loadDotEnv,
+  MissingModuleReadmeError,
   ModuleOrchestrator,
   Builder,
   DiagnosticsLinter,
@@ -49,6 +50,11 @@ async function run() {
         console.log(`[data7-cli] Módulo publicado localmente com sucesso!`);
       } catch (err: any) {
         console.error(`[data7-cli] Erro ao publicar módulo localmente: ${err.message}`);
+        if (err instanceof MissingModuleReadmeError) {
+          console.error(
+            `\n[data7-cli] Sugestão de prompt para gerar o README.md:\n\n${err.suggestedPrompt}\n`,
+          );
+        }
         process.exit(1);
       }
       break;
@@ -72,6 +78,11 @@ async function run() {
         console.log(`[data7-cli] Link do PR: ${prUrl}`);
       } catch (err: any) {
         console.error(`[data7-cli] Erro ao publicar módulo online: ${err.message}`);
+        if (err instanceof MissingModuleReadmeError) {
+          console.error(
+            `\n[data7-cli] Sugestão de prompt para gerar o README.md:\n\n${err.suggestedPrompt}\n`,
+          );
+        }
         process.exit(1);
       }
       break;

@@ -13,6 +13,7 @@ import * as fs from "fs";
 import * as path from "path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
+import { MCP_MODULES_GUIDANCE } from "../instructions";
 import { getDocsRoot } from "../utils/paths";
 
 const URI = "data7://idioms";
@@ -20,6 +21,8 @@ const URI = "data7://idioms";
 const PREAMBLE = `# Guia rápido para agentes — preferências de linguagem
 
 > Leia esta seção **antes** de gerar código novo. Requer \`data7.features.language.sugars\` e \`data7.features.language.generics\` habilitados.
+
+${MCP_MODULES_GUIDANCE}
 
 ## Hierarquia de coleções (código novo)
 

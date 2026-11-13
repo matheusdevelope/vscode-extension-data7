@@ -112,8 +112,8 @@ export function registerCommands(context: vscode.ExtensionContext): void {
             `Módulo '${projectName}' publicado localmente com sucesso!`,
           );
           await vscode.commands.executeCommand("data7.modules.refreshView");
-        } catch (err: any) {
-          vscode.window.showErrorMessage(`Falha ao publicar módulo localmente: ${err.message}`);
+        } catch (err: unknown) {
+          await DependencyService.handlePublishError(err, "publicar módulo localmente");
         }
       },
     ],
@@ -166,8 +166,8 @@ export function registerCommands(context: vscode.ExtensionContext): void {
               }
             });
           await vscode.commands.executeCommand("data7.modules.refreshView");
-        } catch (err: any) {
-          vscode.window.showErrorMessage(`Falha ao publicar módulo online: ${err.message}`);
+        } catch (err: unknown) {
+          await DependencyService.handlePublishError(err, "publicar módulo online");
         }
       },
     ],

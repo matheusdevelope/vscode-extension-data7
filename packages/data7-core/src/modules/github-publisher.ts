@@ -5,10 +5,12 @@ import { execSync } from "child_process";
 import { logger } from "../infra/logger";
 import { GitHubAuth } from "./github-auth";
 import { ManifestRegistry } from "./manifest-registry";
-import { DependencyScanner } from "../analysis/dependency-scanner";
-import { parseBasic } from "../project/parser";
 import { isRecord } from "../project/project-config";
-import { selectPublishableModuleSources } from "./module-source-packaging";
+import {
+  assertModuleReadmeExists,
+  MODULE_README_FILENAME,
+  validatePublishableModuleSources,
+} from "./module-publish-validation";
 import { RepositoryQueryService, type ModuleManifest } from "./repository-query-service";
 import { cleanupTempCloneDir, createTempCloneDir, sweepStaleTempCloneDirs } from "./temp-clone-dir";
 
@@ -16,6 +18,7 @@ interface PreparedModuleForPublish {
   readonly moduleName: string;
   readonly moduleVersion: string;
   readonly manifestPath: string;
+  readonly readmePath: string;
   readonly srcDir: string;
   readonly srcFiles: readonly string[];
   readonly localFiles: ReadonlyMap<string, string>;
@@ -52,6 +55,7 @@ export class GitHubPublisher {
         path.join(targetModuleDir, ManifestRegistry.FILENAME),
         username,
       );
+      fs.copyFileSync(prepared.readmePath, path.join(targetModuleDir, MODULE_README_FILENAME));
 
       const targetSrcDir = path.join(targetModuleDir, "src");
       fs.mkdirSync(targetSrcDir, { recursive: true });
@@ -234,42 +238,17 @@ export class GitHubPublisher {
       );
     }
 
-    const srcDir = path.join(workspaceDir, "src");
-    if (!fs.existsSync(srcDir) || !fs.statSync(srcDir).isDirectory()) {
-      throw new Error("A pasta 'src' é obrigatória na raiz do módulo.");
-    }
-
-    const srcFiles = DependencyScanner.getFilesRecursive(srcDir, [".bas", ".d7form"]);
-    if (srcFiles.length === 0) {
-      throw new Error("A pasta 'src' deve conter pelo menos um arquivo de código.");
-    }
-
-    const publishableFiles = selectPublishableModuleSources(srcFiles);
-    const publishableBas = publishableFiles.filter((f) => f.toLowerCase().endsWith(".bas"));
-    if (publishableBas.length === 0) {
-      throw new Error(
-        "A pasta 'src' deve conter pelo menos um arquivo .bas com Namespace declarado. Arquivos sem Namespace (ex.: Principal.bas de desenvolvimento) não são publicados.",
-      );
-    }
-
-    for (const filePath of publishableBas) {
-      const code = fs.readFileSync(filePath, "utf-8");
-      const result = parseBasic(code);
-      if (result.errors && result.errors.length > 0) {
-        const errMsgs = result.errors
-          .map((e: any) => `linha ${e.loc?.startLine ?? "?"}: ${e.message}`)
-          .join("; ");
-        throw new Error(`Erro de compilação/sintaxe em '${path.basename(filePath)}': ${errMsgs}`);
-      }
-    }
+    const readmePath = assertModuleReadmeExists(workspaceDir);
+    const { srcDir, publishableFiles } = validatePublishableModuleSources(workspaceDir);
 
     const moduleVersion = this.getManifestVersion(manifest.raw, manifest.opcoes.versao);
-    const localFiles = this.buildLocalFileMap(manifestPath, srcDir, publishableFiles);
+    const localFiles = this.buildLocalFileMap(manifestPath, readmePath, srcDir, publishableFiles);
     await this.assertReleaseIsPublishable(moduleName, moduleVersion, localFiles);
     return {
       moduleName,
       moduleVersion,
       manifestPath,
+      readmePath,
       srcDir,
       srcFiles: publishableFiles,
       localFiles,
@@ -382,11 +361,13 @@ export class GitHubPublisher {
 
   private static buildLocalFileMap(
     manifestPath: string,
+    readmePath: string,
     srcDir: string,
     srcFiles: readonly string[],
   ): ReadonlyMap<string, string> {
     const files = new Map<string, string>();
     files.set(ManifestRegistry.FILENAME, this.normalizeManifestContent(manifestPath));
+    files.set(MODULE_README_FILENAME, fs.readFileSync(readmePath, "utf-8"));
     for (const srcFile of srcFiles) {
       const relPath = this.normalizePublishPath(path.join("src", path.relative(srcDir, srcFile)));
       files.set(relPath, fs.readFileSync(srcFile, "utf-8"));

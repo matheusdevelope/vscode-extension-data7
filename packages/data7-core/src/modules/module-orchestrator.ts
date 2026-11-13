@@ -7,11 +7,13 @@ import {
   type RepositoryModuleEntry,
   type ModuleManifest,
 } from "./repository-query-service";
-import { parseBasic } from "../project/parser";
-import { DependencyScanner } from "../analysis/dependency-scanner";
 import { logger } from "../infra/logger";
 import { GitHubPublisher } from "./github-publisher";
-import { selectPublishableModuleSources } from "./module-source-packaging";
+import {
+  assertModuleReadmeExists,
+  MODULE_README_FILENAME,
+  validatePublishableModuleSources,
+} from "./module-publish-validation";
 import { isRecord, writeProjectConfig } from "../project/project-config";
 import type { ProjectMetadata } from "../project/project-metadata";
 
@@ -217,36 +219,8 @@ export class ModuleOrchestrator {
     }
 
     const moduleName = manifest.nome.trim();
-
-    const srcDir = path.join(workspaceDir, "src");
-    if (!fs.existsSync(srcDir) || !fs.statSync(srcDir).isDirectory()) {
-      throw new Error("A pasta 'src' é obrigatória na raiz do módulo.");
-    }
-
-    const srcFiles = DependencyScanner.getFilesRecursive(srcDir, [".bas", ".d7form"]);
-    if (srcFiles.length === 0) {
-      throw new Error("A pasta 'src' deve conter pelo menos um arquivo de código.");
-    }
-
-    const publishableFiles = selectPublishableModuleSources(srcFiles);
-    const publishableBas = publishableFiles.filter((f) => f.toLowerCase().endsWith(".bas"));
-    if (publishableBas.length === 0) {
-      throw new Error(
-        "A pasta 'src' deve conter pelo menos um arquivo .bas com Namespace declarado. Arquivos sem Namespace (ex.: Principal.bas de desenvolvimento) não são publicados.",
-      );
-    }
-
-    // Syntax-check only files that will be published
-    for (const filePath of publishableBas) {
-      const code = fs.readFileSync(filePath, "utf-8");
-      const result = parseBasic(code);
-      if (result.errors && result.errors.length > 0) {
-        const errMsgs = result.errors
-          .map((e: any) => `linha ${e.loc?.startLine ?? "?"}: ${e.message}`)
-          .join("; ");
-        throw new Error(`Erro de compilação/sintaxe em '${path.basename(filePath)}': ${errMsgs}`);
-      }
-    }
+    const readmePath = assertModuleReadmeExists(workspaceDir);
+    const { srcDir, publishableFiles } = validatePublishableModuleSources(workspaceDir);
 
     const targetBaseDir = RepositoryQueryService.getLocalPrivateModulesPath();
     const targetModuleDir = path.join(targetBaseDir, moduleName.toLowerCase());
@@ -257,6 +231,7 @@ export class ModuleOrchestrator {
     fs.mkdirSync(targetModuleDir, { recursive: true });
 
     fs.copyFileSync(manifestPath, path.join(targetModuleDir, ManifestRegistry.FILENAME));
+    fs.copyFileSync(readmePath, path.join(targetModuleDir, MODULE_README_FILENAME));
 
     const targetSrcDir = path.join(targetModuleDir, "src");
     fs.mkdirSync(targetSrcDir, { recursive: true });

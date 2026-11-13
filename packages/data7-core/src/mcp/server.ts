@@ -50,6 +50,7 @@ import { registerTypedRecordList } from "./prompts/typed-recordlist";
 import { registerArrayListCollection } from "./prompts/array-list-collection";
 import { registerFormSkeleton } from "./prompts/form-skeleton";
 import { createEmptyIndexer, loadWorkspaceIntoIndexer } from "./runtime/workspace-loader";
+import { MCP_SERVER_INSTRUCTIONS } from "./instructions";
 import { getServerVersion, setDocsRootOverride } from "./utils/paths";
 import type { WorkspaceSymbolIndexer } from "../analysis/symbol-indexer";
 import {
@@ -121,6 +122,7 @@ export function buildServer(options: BuildServerOptions = {}): {
         tools: {},
         prompts: {},
       },
+      instructions: MCP_SERVER_INSTRUCTIONS,
     },
   );
 
