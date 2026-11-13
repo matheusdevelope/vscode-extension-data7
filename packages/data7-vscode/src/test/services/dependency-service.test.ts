@@ -28,6 +28,7 @@ describe("DependencyService", () => {
       assert.ok(synced.includes("core_modules"));
       assert.ok(fs.existsSync(path.join(tmp, "data7_modules", "core_modules", "mod_tlist.bas")));
       assert.ok(fs.existsSync(path.join(tmp, "data7_modules", "core_modules", "mod_tenum.bas")));
+      assert.ok(fs.existsSync(path.join(tmp, "data7_modules", "core_modules", "README.md")));
     });
   });
 
@@ -46,6 +47,7 @@ describe("DependencyService", () => {
 
       assert.equal(fs.existsSync(stalePath), false);
       assert.ok(fs.existsSync(path.join(tmp, "data7_modules", "core_modules", "mod_tlist.bas")));
+      assert.ok(fs.existsSync(path.join(tmp, "data7_modules", "core_modules", "README.md")));
     });
   });
 

@@ -259,4 +259,29 @@ describe("DependencySynchronizer import normalization", () => {
       onlineFilesMock.mock.restore();
     }
   });
+
+  test("sync copies bundled core_modules README.md into data7_modules/core_modules", async () => {
+    const extensionPaths =
+      require("../../infra/extension-paths") as typeof import("../../infra/extension-paths");
+    const bundledCoreDir = path.resolve(__dirname, "../../../core_modules");
+    const realCoreMock = mock.method(extensionPaths, "getCoreModulesPath", () => bundledCoreDir);
+
+    try {
+      const synced = await DependencySynchronizer.sync(tempWorkspace, {});
+      assert.ok(synced.includes("core_modules"));
+
+      const destCoreDir = path.join(tempWorkspace, "data7_modules", "core_modules");
+      assert.ok(fs.existsSync(path.join(destCoreDir, "README.md")));
+      assert.ok(fs.existsSync(path.join(destCoreDir, "mod_tobject.bas")));
+      assert.ok(fs.existsSync(path.join(destCoreDir, "mod_tlist.bas")));
+      assert.ok(fs.existsSync(path.join(destCoreDir, "mod_tenum.bas")));
+      assert.ok(fs.existsSync(path.join(destCoreDir, "mod_logger.bas")));
+      assert.ok(fs.existsSync(path.join(destCoreDir, "mod_stacktrace.bas")));
+      const readmeText = fs.readFileSync(path.join(destCoreDir, "README.md"), "utf-8");
+      assert.match(readmeText, /^# core_modules/m);
+      assert.match(readmeText, /## Namespace Map/);
+    } finally {
+      realCoreMock.mock.restore();
+    }
+  });
 });
