@@ -69,6 +69,8 @@ export const COMMAND_IDS = {
   publishLocal: "data7.modules.publishLocal",
   publishOnline: "data7.modules.publishOnline",
   unpublishOnline: "data7.modules.unpublishOnline",
+  connectGitHub: "data7.modules.connectGitHub",
+  refreshOnlineCatalog: "data7.modules.refreshOnlineCatalog",
   suggestDependencies: "data7.modules.suggestDependencies",
 
   // Linter/Fixer commands

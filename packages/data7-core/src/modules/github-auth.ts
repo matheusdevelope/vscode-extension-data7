@@ -20,9 +20,54 @@ export interface AccessTokenResponse {
   error_description?: string;
 }
 
+export type GitHubTokenSource = "env" | "config" | "external";
+
+export interface ResolvedGitHubToken {
+  readonly token: string;
+  readonly source: GitHubTokenSource;
+}
+
+export type ExternalGitHubTokenResolver = () => Promise<string | undefined>;
+
 export class GitHubAuth {
   private static readonly CLIENT_ID = process.env.DATA7_GITHUB_CLIENT_ID || "Ov23li30wvtmyPexnUAY"; // Official Client ID
   private static readonly CONFIG_PATH = path.join(os.homedir(), ".data7", "config.json");
+  private static externalTokenResolver: ExternalGitHubTokenResolver | undefined;
+
+  /**
+   * Registers an optional fallback token resolver (e.g. VS Code GitHub auth session)
+   * without coupling `@data7/core` directly to editor APIs.
+   */
+  public static setExternalTokenResolver(resolver: ExternalGitHubTokenResolver | undefined): void {
+    this.externalTokenResolver = resolver;
+  }
+
+  /**
+   * Resolves a GitHub token for API queries using priority:
+   * 1. `DATA7_GITHUB_TOKEN` / `GITHUB_TOKEN` env vars or `~/.data7/config.json` (`getStoredToken`)
+   * 2. External session resolver (e.g. VS Code GitHub authentication)
+   */
+  public static async getQueryToken(): Promise<ResolvedGitHubToken | undefined> {
+    const stored = this.getStoredToken()?.trim();
+    if (stored) {
+      const envToken = process.env.DATA7_GITHUB_TOKEN?.trim() || process.env.GITHUB_TOKEN?.trim();
+      const source: GitHubTokenSource = envToken && envToken === stored ? "env" : "config";
+      return { token: stored, source };
+    }
+
+    if (this.externalTokenResolver) {
+      try {
+        const external = (await this.externalTokenResolver())?.trim();
+        if (external) {
+          return { token: external, source: "external" };
+        }
+      } catch {
+        // Ignore host auth provider errors and fall back to anonymous queries.
+      }
+    }
+
+    return undefined;
+  }
 
   /**
    * Retrieves the stored access token from ~/.data7/config.json if it exists.
@@ -81,13 +126,39 @@ export class GitHubAuth {
   public static clearToken(): void {
     if (fs.existsSync(this.CONFIG_PATH)) {
       try {
-        const config = JSON.parse(fs.readFileSync(this.CONFIG_PATH, "utf-8"));
+        const config = JSON.parse(fs.readFileSync(this.CONFIG_PATH, "utf-8")) as Record<
+          string,
+          unknown
+        >;
         delete config.github_token;
         fs.writeFileSync(this.CONFIG_PATH, JSON.stringify(config, null, 2), "utf-8");
       } catch {
         // ignore
       }
     }
+  }
+
+  /**
+   * Clears the stored config token only when it matches `rejectedToken`.
+   */
+  public static clearTokenIfMatches(rejectedToken: string): boolean {
+    if (!fs.existsSync(this.CONFIG_PATH)) {
+      return false;
+    }
+    try {
+      const config = JSON.parse(fs.readFileSync(this.CONFIG_PATH, "utf-8")) as Record<
+        string,
+        unknown
+      >;
+      if (config.github_token === rejectedToken) {
+        delete config.github_token;
+        fs.writeFileSync(this.CONFIG_PATH, JSON.stringify(config, null, 2), "utf-8");
+        return true;
+      }
+    } catch {
+      // ignore
+    }
+    return false;
   }
 
   /**

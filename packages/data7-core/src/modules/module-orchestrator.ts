@@ -106,6 +106,15 @@ export class ModuleOrchestrator {
     const updated: string[] = [];
     const missing: string[] = [];
 
+    const hasRemoteCandidate = targetNames.some(
+      (name) =>
+        this.findDependencyName(dependencies, name) !== undefined &&
+        !RepositoryQueryService.findLocalPrivateModule(name),
+    );
+    if (hasRemoteCandidate) {
+      await RepositoryQueryService.listOnlineModuleEntries(true);
+    }
+
     for (const moduleName of targetNames) {
       const dependencyName = this.findDependencyName(dependencies, moduleName);
       if (!dependencyName) {
@@ -257,14 +266,18 @@ export class ModuleOrchestrator {
     workspaceDir: string,
     onAuthPrompt: (userCode: string, verificationUri: string) => void,
   ): Promise<string> {
-    return GitHubPublisher.publish(workspaceDir, onAuthPrompt);
+    const prUrl = await GitHubPublisher.publish(workspaceDir, onAuthPrompt);
+    RepositoryQueryService.invalidateOnlineCatalogTtl();
+    return prUrl;
   }
 
   public static async unpublishModuleOnline(
     moduleName: string,
     onAuthPrompt: (userCode: string, verificationUri: string) => void,
   ): Promise<string> {
-    return GitHubPublisher.unpublish(moduleName, onAuthPrompt);
+    const prUrl = await GitHubPublisher.unpublish(moduleName, onAuthPrompt);
+    RepositoryQueryService.invalidateOnlineCatalogTtl();
+    return prUrl;
   }
 
   public static isNewerVersion(available: string, current: string): boolean {

@@ -7,6 +7,7 @@ import {
   AnalysisProgram,
   COMMAND_IDS,
   LANGUAGE_IDS,
+  GitHubAuth,
   readConfiguration,
   debounceKeyed,
   isBasicSourcePath,
@@ -59,6 +60,23 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   ExtensionSettingsService.initialize(context);
   registerExtensionSettingsEditor(context);
+  GitHubAuth.setExternalTokenResolver(async () => {
+    try {
+      const getSession = vscode.authentication?.getSession;
+      if (typeof getSession !== "function") {
+        return undefined;
+      }
+      const session = await getSession("github", [], { createIfNone: false });
+      return session?.accessToken;
+    } catch {
+      return undefined;
+    }
+  });
+  context.subscriptions.push({
+    dispose: () => {
+      GitHubAuth.setExternalTokenResolver(undefined);
+    },
+  });
   RepositoryService.initialize(context);
   logger.info("Extensão Data7 Dev Studio ativada.");
 

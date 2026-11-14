@@ -235,6 +235,60 @@ export function registerCommands(context: vscode.ExtensionContext): void {
       },
     ],
     [
+      COMMAND_IDS.connectGitHub,
+      async () => {
+        const getSession = vscode.authentication?.getSession;
+        if (typeof getSession !== "function") {
+          vscode.window.showWarningMessage(
+            "Provedor de autenticação do GitHub não está disponível neste ambiente.",
+          );
+          return;
+        }
+        try {
+          const session = await getSession("github", ["read:user"], { createIfNone: true });
+          if (session?.accessToken) {
+            const { RepositoryQueryService } = await import("@data7/core");
+            RepositoryQueryService.clearRateLimitCooldown();
+            RepositoryQueryService.invalidateOnlineCatalogTtl();
+            vscode.window.showInformationMessage(
+              `GitHub conectado (${session.account.label}). Consultas de módulos agora usam limite autenticado (5.000 req/h).`,
+            );
+            await vscode.commands.executeCommand("data7.modules.refreshView");
+          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          vscode.window.showErrorMessage(`Falha ao autenticar no GitHub: ${message}`);
+        }
+      },
+    ],
+    [
+      COMMAND_IDS.refreshOnlineCatalog,
+      async () => {
+        try {
+          const { RepositoryQueryService } = await import("@data7/core");
+          let count = 0;
+          await vscode.window.withProgress(
+            {
+              location: vscode.ProgressLocation.Notification,
+              title: "Atualizando catálogo de módulos online...",
+              cancellable: false,
+            },
+            async () => {
+              const entries = await RepositoryQueryService.listOnlineModuleEntries(true);
+              count = entries.length;
+            },
+          );
+          await vscode.commands.executeCommand("data7.modules.refreshView");
+          vscode.window.showInformationMessage(
+            `Catálogo online atualizado (${count} módulo(s) disponível(is)).`,
+          );
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          vscode.window.showErrorMessage(`Falha ao atualizar catálogo online: ${message}`);
+        }
+      },
+    ],
+    [
       COMMAND_IDS.suggestDependencies,
       async () => {
         vscode.window.showInformationMessage(

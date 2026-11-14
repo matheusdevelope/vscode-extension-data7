@@ -90,6 +90,8 @@ export * from "./utils/xml-helpers";
 export * from "./utils/symbol-kind";
 
 // modules
+export * from "./modules/github-auth";
+export * from "./modules/online-module-cache";
 export * from "./modules/manifest-registry";
 export * from "./modules/repository-query-service";
 export * from "./modules/dependency-synchronizer";

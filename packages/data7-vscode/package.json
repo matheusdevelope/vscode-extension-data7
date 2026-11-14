@@ -2,7 +2,7 @@
   "name": "vscode-extension-data7",
   "displayName": "Data7 DevStudio",
   "description": "Ferramentas para desenvolvimento, sincronização e execução de projetos Data7 (.7Proj) no VS Code.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publisher": "matheusdevelope",
   "license": "MIT",
   "repository": {
@@ -281,6 +281,20 @@
         "detail": "Abre PR para remover módulo do repositório remoto"
       },
       {
+        "command": "data7.modules.connectGitHub",
+        "title": "Conectar Conta GitHub",
+        "category": "Data7 Módulos",
+        "icon": "$(github)",
+        "detail": "Autentica com a conta GitHub no VS Code para elevar o limite de consultas online (5.000 req/h)"
+      },
+      {
+        "command": "data7.modules.refreshOnlineCatalog",
+        "title": "Atualizar Catálogo Online",
+        "category": "Data7 Módulos",
+        "icon": "$(refresh)",
+        "detail": "Busca imediatamente novos módulos e atualizações publicados no repositório remoto"
+      },
+      {
         "command": "data7.linter.run",
         "title": "Analisar Projeto",
         "category": "Data7 Linter",
@@ -427,19 +441,24 @@
       ],
       "view/title": [
         {
+          "command": "data7.modules.refreshOnlineCatalog",
+          "when": "view == data7.modulesView",
+          "group": "navigation@1"
+        },
+        {
           "command": "data7.modules.installSelected",
           "when": "view == data7.modulesView",
-          "group": "navigation"
+          "group": "navigation@2"
         },
         {
           "command": "data7.modules.updateSelected",
           "when": "view == data7.modulesView",
-          "group": "navigation"
+          "group": "navigation@3"
         },
         {
           "command": "data7.modules.removeSelected",
           "when": "view == data7.modulesView",
-          "group": "navigation"
+          "group": "navigation@4"
         }
       ],
       "view/item/context": [
