@@ -1,4 +1,4 @@
-﻿# Data7 Dev Studio integration
+# Data7 Dev Studio integration
 
 [![Marketplace](https://img.shields.io/visual-studio-marketplace/v/matheusdevelope.vscode-extension-data7?label=marketplace)](https://marketplace.visualstudio.com/items?itemName=matheusdevelope.vscode-extension-data7)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/matheusdevelope.vscode-extension-data7)](https://marketplace.visualstudio.com/items?itemName=matheusdevelope.vscode-extension-data7)
@@ -123,7 +123,7 @@ O projeto é estruturado como um monorepo via NPM Workspaces, contendo:
 
 O `@data7/core` nao importa o modulo runtime `vscode`; ele usa um adapter puro em `src/platform/vscode-api.ts`. A extensao instala a API real do VS Code no `activate`, enquanto CLI e MCP usam a implementacao standalone do core.
 
-O servidor MCP (`docs/mcp/`) orienta agentes de IA a preferir recursos modernos da linguagem — sugar `array-list`, generics (`TTList<T>`) e `Enun` (prompt `data7_TEnum_pattern` defaulta em `Enun`, não na classe expandida) — e a respeitar regras de Namespace/Imports (nome sem pontos, sem self-import, sem ciclos; fallback `ns.Membro` qualificado). Consulte `data7://idioms` no cliente MCP.
+O servidor MCP (`docs/mcp/`) orienta agentes de IA a preferir recursos modernos da linguagem — sugar `array-list`, generics (`TTList<T>`) e `Enun` (prompt `data7_TEnum_pattern` defaulta em `Enun`, não na classe expandida) — e a respeitar regras de Namespace/Imports (nome sem pontos, sem self-import, sem ciclos; fallback `ns.Membro` qualificado). Consulte `data7://idioms` no cliente MCP. Agentes também podem validar o projeto inteiro ou arquivos específicos direto pelo caminho em disco via `data7_lint_project` / `data7_lint_bas` (incluindo dependências em `data7_modules/`) e executar o fluxo completo de `F5` com leitura direta de output e logs via `data7_run_project` (ou `data7 lint` / `data7 run` no CLI `@data7/cli`), respeitando o `extension-settings.json` configurado na IDE.
 
 ### Documentação da System Library
 

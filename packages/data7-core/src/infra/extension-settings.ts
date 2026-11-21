@@ -1,7 +1,12 @@
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import type { Data7Configuration, DiagnosticSeverityOverride } from "./configuration-types";
 
 export const EXTENSION_SETTINGS_FILENAME = "extension-settings.json" as const;
 export const EXTENSION_SETTINGS_SCHEMA_VERSION = 1 as const;
+export const EXTENSION_GLOBAL_STORAGE_ID = "matheusdevelope.vscode-extension-data7" as const;
+export const SETTINGS_PATH_ENV_VAR = "DATA7_SETTINGS_PATH" as const;
 
 export interface ExtensionSettingsFile {
   readonly schemaVersion: number;
@@ -184,6 +189,161 @@ function asDiagnosticSeverityMap(
     }
   }
   return result;
+}
+
+export interface ResolveExtensionSettingsOptions {
+  readonly explicitPath?: string;
+  readonly scriptPath?: string;
+  readonly discoverIdeFallback?: boolean;
+  readonly env?: NodeJS.ProcessEnv;
+  readonly appDataDir?: string;
+  readonly homeDir?: string;
+}
+
+const IDE_PRODUCT_DIR_NAMES = ["Antigravity", "Cursor", "Code", "Code - Insiders", "Windsurf"];
+
+/**
+ * Resolves the active `extension-settings.json` path for headless callers (MCP / CLI):
+ *  1. explicit `--settings` argument
+ *  2. `DATA7_SETTINGS_PATH` environment variable
+ *  3. sibling of the bundled MCP binary (`<globalStorage>/mcp/server.bundled.js` → `../extension-settings.json`)
+ *  4. optional IDE `globalStorage` auto-discovery (newest file across VS Code / Cursor / Antigravity)
+ */
+export function resolveExtensionSettingsFilePath(
+  options: ResolveExtensionSettingsOptions = {},
+): string | undefined {
+  const explicit = normalizeCandidatePath(options.explicitPath);
+  if (explicit && fs.existsSync(explicit)) {
+    return explicit;
+  }
+
+  const env = options.env ?? process.env;
+  const fromEnv = normalizeCandidatePath(env[SETTINGS_PATH_ENV_VAR]);
+  if (fromEnv && fs.existsSync(fromEnv)) {
+    return fromEnv;
+  }
+
+  const scriptPath = normalizeCandidatePath(options.scriptPath);
+  if (scriptPath) {
+    const scriptDir = path.dirname(scriptPath);
+    if (path.basename(scriptDir).toLowerCase() === "mcp") {
+      const siblingSettings = path.resolve(scriptDir, "..", EXTENSION_SETTINGS_FILENAME);
+      if (fs.existsSync(siblingSettings)) {
+        return siblingSettings;
+      }
+    }
+  }
+
+  if (!options.discoverIdeFallback) {
+    return explicit ?? fromEnv;
+  }
+
+  return findNewestIdeExtensionSettingsFile({
+    appDataDir: options.appDataDir ?? env.APPDATA,
+    homeDir: options.homeDir ?? os.homedir(),
+    xdgConfigHome: env.XDG_CONFIG_HOME,
+  });
+}
+
+/** Reads `extension-settings.json` or returns normalized defaults if unreadable/missing. */
+export function readExtensionSettingsFromFile(filePath: string): Data7Configuration {
+  if (!fs.existsSync(filePath)) {
+    return normalizeExtensionSettings(undefined);
+  }
+  const raw = JSON.parse(fs.readFileSync(filePath, "utf-8")) as unknown;
+  return parseExtensionSettingsFile(raw).settings;
+}
+
+/**
+ * Returns a cached reader keyed by file `mtimeMs` + `size` so headless MCP/CLI
+ * sessions observe settings edits made in the VS Code UI immediately without restart.
+ */
+export function createDiskExtensionSettingsReader(filePath: string | undefined): {
+  readonly resolvedPath: string | undefined;
+  readonly read: () => Data7Configuration;
+} {
+  let cachedStamp = "";
+  let cachedSettings: Data7Configuration | undefined;
+
+  return {
+    resolvedPath: filePath,
+    read: () => {
+      if (!filePath || !fs.existsSync(filePath)) {
+        return normalizeExtensionSettings(undefined);
+      }
+      try {
+        const stat = fs.statSync(filePath);
+        const stamp = `${stat.mtimeMs}:${stat.size}`;
+        if (cachedSettings && cachedStamp === stamp) {
+          return cachedSettings;
+        }
+        const parsed = readExtensionSettingsFromFile(filePath);
+        cachedStamp = stamp;
+        cachedSettings = parsed;
+        return parsed;
+      } catch {
+        return cachedSettings ?? normalizeExtensionSettings(undefined);
+      }
+    },
+  };
+}
+
+function normalizeCandidatePath(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed || trimmed.includes("${")) return undefined;
+  return path.resolve(trimmed);
+}
+
+function findNewestIdeExtensionSettingsFile(dirs: {
+  readonly appDataDir?: string;
+  readonly homeDir: string;
+  readonly xdgConfigHome?: string;
+}): string | undefined {
+  const roots: string[] = [];
+  if (dirs.appDataDir) {
+    roots.push(dirs.appDataDir);
+  }
+  if (dirs.xdgConfigHome) {
+    roots.push(dirs.xdgConfigHome);
+  }
+  roots.push(
+    path.join(dirs.homeDir, "AppData", "Roaming"),
+    path.join(dirs.homeDir, ".config"),
+    path.join(dirs.homeDir, "Library", "Application Support"),
+  );
+
+  let newestPath: string | undefined;
+  let newestMtime = -1;
+  const seen = new Set<string>();
+
+  for (const root of roots) {
+    if (!root) continue;
+    for (const product of IDE_PRODUCT_DIR_NAMES) {
+      const candidate = path.resolve(
+        root,
+        product,
+        "User",
+        "globalStorage",
+        EXTENSION_GLOBAL_STORAGE_ID,
+        EXTENSION_SETTINGS_FILENAME,
+      );
+      const key = candidate.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!fs.existsSync(candidate)) continue;
+      try {
+        const stat = fs.statSync(candidate);
+        if (stat.isFile() && stat.mtimeMs > newestMtime) {
+          newestMtime = stat.mtimeMs;
+          newestPath = candidate;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  return newestPath;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

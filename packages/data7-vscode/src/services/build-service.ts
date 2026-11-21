@@ -5,8 +5,12 @@ import * as vscode from "vscode";
 import {
   BuildCache,
   PROJECT_CONFIG_FILENAME,
+  buildExecutorArgs,
+  createExecutorEnvironment,
+  getRunProjectFilePath,
   isPrintInterceptionEnabled,
   logger,
+  prepareVSCodeLoggerFile,
   readConfiguration,
   readProjectConfig,
   resolveSugarOptionsFromConfiguration,
@@ -257,22 +261,17 @@ export class BuildService {
       }
     }
 
-    const args = [
-      "-c",
+    const args = buildExecutorArgs({
       connectionId,
-      "-e",
-      String(options.companyCode ?? config.companyCode),
-      "-f",
-      String(options.branchCode ?? config.branchCode),
-      "-u",
-      options.userName ?? config.userName,
-      "-p",
+      companyCode: options.companyCode ?? config.companyCode,
+      branchCode: options.branchCode ?? config.branchCode,
+      userName: options.userName ?? config.userName,
       projectFilePath,
-    ];
+    });
 
     const child = this._spawn(executorPath, args, {
       cwd: path.dirname(projectFilePath),
-      env: this.createExecutorEnvironment(executorPath),
+      env: createExecutorEnvironment(executorPath),
       shell: false,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -433,18 +432,11 @@ export class BuildService {
   }
 
   private static prepareVSCodeLoggerFile(workspaceDir: string): string {
-    const logsDir = path.join(workspaceDir, ".data7", "logs");
-    if (!fs.existsSync(logsDir)) {
-      fs.mkdirSync(logsDir, { recursive: true });
-    }
-    const logFilePath = path.join(logsDir, "vscode-executor.log");
-    fs.writeFileSync(logFilePath, "", "utf-8");
-    return logFilePath;
+    return prepareVSCodeLoggerFile(workspaceDir);
   }
 
   private static getRunProjectFilePath(workspaceDir: string, projectFilePath: string): string {
-    const projectName = path.basename(projectFilePath, path.extname(projectFilePath));
-    return path.join(workspaceDir, ".data7", "run", `${projectName}.run.7Proj`);
+    return getRunProjectFilePath(workspaceDir, projectFilePath);
   }
 
   private static languageBuildOptions(
@@ -524,14 +516,5 @@ export class BuildService {
     const channel = this.getExecutorLogChannel();
     channel.appendLine(text);
     channel.show(true);
-  }
-
-  private static createExecutorEnvironment(executorPath: string): NodeJS.ProcessEnv {
-    return {
-      PATH: process.env.PATH ?? path.dirname(executorPath),
-      SystemRoot: process.env.SystemRoot,
-      TEMP: process.env.TEMP,
-      TMP: process.env.TMP,
-    };
   }
 }

@@ -19,7 +19,7 @@
  *  - `getServerPath(context)` — absolute path to the installed binary.
  */
 import * as vscode from "vscode";
-import { logger } from "@data7/core";
+import { EXTENSION_SETTINGS_FILENAME, logger } from "@data7/core";
 
 import * as fs from "fs";
 import * as path from "path";
@@ -121,14 +121,21 @@ export class MCPService {
   ): Record<string, unknown> {
     const serverPath = toMcpConfigPath(MCPService.getServerPath(context));
     const docsRoot = toMcpConfigPath(path.join(context.extensionUri.fsPath, "docs"));
+    const settingsPath = toMcpConfigPath(
+      path.join(context.globalStorageUri.fsPath, EXTENSION_SETTINGS_FILENAME),
+    );
     const workspaceArg = workspacePath ? toMcpConfigPath(workspacePath) : "${workspaceFolder}";
-    const args: string[] = [serverPath, `--workspace=${workspaceArg}`];
-    args.push(`--docs-root=${docsRoot}`);
+    const args: string[] = [
+      serverPath,
+      `--workspace=${workspaceArg}`,
+      `--docs-root=${docsRoot}`,
+      `--settings=${settingsPath}`,
+    ];
 
     const entry = {
       command: "node",
       args,
-      env: { DATA7_DOCS_ROOT: docsRoot },
+      env: { DATA7_DOCS_ROOT: docsRoot, DATA7_SETTINGS_PATH: settingsPath },
     };
 
     // All three current clients use the same `mcpServers` shape.

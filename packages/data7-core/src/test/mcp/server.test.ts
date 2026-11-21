@@ -28,8 +28,8 @@ describe("MCP server — capability counts", () => {
     assert.equal(counts.resources, 12);
   });
 
-  test("registers 14 Tools (lookup + executable + suggest + list_controls + modules)", () => {
-    assert.equal(counts.tools, 14);
+  test("registers 15 Tools (lookup + executable + suggest + list_controls + modules + run)", () => {
+    assert.equal(counts.tools, 15);
   });
 
   test("registers 5 Prompts", () => {

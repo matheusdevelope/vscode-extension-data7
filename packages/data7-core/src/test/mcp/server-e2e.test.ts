@@ -154,15 +154,15 @@ describe("MCP server e2e — resource reads", () => {
     assert.match(meta.instructions, /data7_modules/);
     assert.match(meta.instructions, /README\.md/i);
     assert.equal(meta.capabilities.resources, 12);
-    assert.equal(meta.capabilities.tools, 14);
+    assert.equal(meta.capabilities.tools, 15);
     assert.equal(meta.capabilities.prompts, 5);
   });
 });
 
 describe("MCP server e2e — tools", () => {
-  test("tools/list exposes 14 tools", async () => {
+  test("tools/list exposes 15 tools", async () => {
     const r = await client.listTools();
-    assert.equal(r.tools.length, 14);
+    assert.equal(r.tools.length, 15);
   });
 
   test("data7_list_controls returns instantiable controls, excludes VCL bases", async () => {

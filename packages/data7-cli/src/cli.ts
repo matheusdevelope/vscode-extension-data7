@@ -1,31 +1,122 @@
 #!/usr/bin/env node
 import {
-  DiagnosticSeverity,
+  Builder,
+  createNodeAnalysisHost,
+  installAnalysisHost,
+  lintWorkspaceProject,
   loadDotEnv,
   MissingModuleReadmeError,
   ModuleOrchestrator,
-  Builder,
-  DiagnosticsLinter,
-  Uri,
-  WorkspaceSymbolIndexer,
+  resolveExtensionSettingsFilePath,
+  runData7Project,
+  setRepoBasPathOverride,
+  workspaceFolderFromPath,
 } from "@data7/core";
-
-// Load .env configuration in the current working directory
-loadDotEnv(process.cwd());
-import * as path from "path";
 import * as fs from "fs";
+import * as path from "path";
 
-const args = process.argv.slice(2);
-const command = args[0];
+loadDotEnv(process.cwd());
+
+const rawArgs = process.argv.slice(2);
+const command = rawArgs[0];
 
 if (!command) {
   printHelp();
   process.exit(1);
 }
 
-const workspaceDir = process.cwd();
+interface ParsedFlags {
+  readonly positionals: string[];
+  readonly workspace?: string;
+  readonly settings?: string;
+  readonly timeoutMs?: number;
+  readonly connectionId?: string;
+  readonly executorPath?: string;
+  readonly noSync: boolean;
+  readonly skipLint: boolean;
+  readonly includeUnused: boolean;
+  readonly sync: boolean;
+  readonly json: boolean;
+}
 
-async function run() {
+function parseFlags(argv: readonly string[]): ParsedFlags {
+  const positionals: string[] = [];
+  let workspace: string | undefined;
+  let settings: string | undefined;
+  let timeoutMs: number | undefined;
+  let connectionId: string | undefined;
+  let executorPath: string | undefined;
+  let noSync = false;
+  let skipLint = false;
+  let includeUnused = false;
+  let sync = false;
+  let json = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i] ?? "";
+    if (token === "--no-sync") noSync = true;
+    else if (token === "--skip-lint") skipLint = true;
+    else if (token === "--unused") includeUnused = true;
+    else if (token === "--sync") sync = true;
+    else if (token === "--json") json = true;
+    else if (token.startsWith("--workspace=")) workspace = token.slice("--workspace=".length);
+    else if (token === "--workspace" && argv[i + 1]) workspace = argv[++i];
+    else if (token.startsWith("--settings=")) settings = token.slice("--settings=".length);
+    else if (token === "--settings" && argv[i + 1]) settings = argv[++i];
+    else if (token.startsWith("--connection=")) connectionId = token.slice("--connection=".length);
+    else if (token === "--connection" && argv[i + 1]) connectionId = argv[++i];
+    else if (token.startsWith("--executor=")) executorPath = token.slice("--executor=".length);
+    else if (token === "--executor" && argv[i + 1]) executorPath = argv[++i];
+    else if (token.startsWith("--timeout=")) {
+      const parsed = Number.parseInt(token.slice("--timeout=".length), 10);
+      if (Number.isFinite(parsed)) timeoutMs = parsed;
+    } else if (token === "--timeout" && argv[i + 1]) {
+      const parsed = Number.parseInt(argv[++i] ?? "", 10);
+      if (Number.isFinite(parsed)) timeoutMs = parsed;
+    } else if (!token.startsWith("--")) {
+      positionals.push(token);
+    }
+  }
+
+  return {
+    positionals,
+    workspace,
+    settings,
+    timeoutMs,
+    connectionId,
+    executorPath,
+    noSync,
+    skipLint,
+    includeUnused,
+    sync,
+    json,
+  };
+}
+
+const parsed = parseFlags(rawArgs.slice(1));
+const workspaceDir = path.resolve(parsed.workspace ?? process.cwd());
+
+const resolvedSettings = resolveExtensionSettingsFilePath({
+  explicitPath: parsed.settings,
+  scriptPath: process.argv[1],
+  discoverIdeFallback: true,
+});
+if (resolvedSettings) {
+  const siblingRepoDir = path.join(path.dirname(resolvedSettings), "repository");
+  if (fs.existsSync(siblingRepoDir)) {
+    setRepoBasPathOverride(siblingRepoDir);
+  }
+}
+
+installAnalysisHost(
+  createNodeAnalysisHost({
+    workspaceFolders: [workspaceFolderFromPath(workspaceDir)],
+    settingsPath: resolvedSettings,
+    discoverIdeSettingsFallback: true,
+  }),
+);
+
+async function run(): Promise<void> {
   switch (command) {
     case "sync":
       console.log(`[data7-cli] Sincronizando dependências no workspace: ${workspaceDir}...`);
@@ -88,7 +179,7 @@ async function run() {
       break;
 
     case "unpublish-online": {
-      const moduleName = args[1];
+      const moduleName = parsed.positionals[0];
       if (!moduleName) {
         console.error(
           "[data7-cli] Erro: informe o nome do módulo. Ex.: data7 unpublish-online forms",
@@ -135,67 +226,43 @@ async function run() {
       }
       break;
 
-    case "lint":
-      console.log(`[data7-cli] Executando análise estática (linter)...`);
+    case "lint": {
+      if (!parsed.json) {
+        console.log(`[data7-cli] Executando análise estática (linter)...`);
+      }
       try {
-        const srcFiles = getBasFilesRecursive(path.join(workspaceDir, "src"));
-        const moduleFiles = getBasFilesRecursive(path.join(workspaceDir, "data7_modules"));
-        const allFiles = [...srcFiles, ...moduleFiles];
+        const targetFiles = parsed.positionals.length > 0 ? parsed.positionals : undefined;
+        const result = await lintWorkspaceProject({
+          workspacePath: workspaceDir,
+          files: targetFiles,
+          includeUnusedCode: parsed.includeUnused ? true : undefined,
+          syncDependencies: parsed.sync,
+        });
 
-        if (srcFiles.length === 0) {
-          console.log("[data7-cli] Nenhum arquivo .bas encontrado para análise no diretório src/.");
-          break;
-        }
-
-        console.log(`[data7-cli] Indexando ${allFiles.length} arquivos...`);
-        const indexer = WorkspaceSymbolIndexer.getInstance();
-
-        // 1. Index all files first to resolve cross-references correctly
-        const fileContents: Record<string, string> = {};
-        for (const file of allFiles) {
-          const content = fs.readFileSync(file, "utf-8");
-          const fileUri = Uri.file(file);
-          fileContents[file] = content;
-          indexer.updateFileContent(fileUri.toString(), content);
-        }
-
-        // 2. Run diagnostics on each file in src/
-        let totalErrors = 0;
-        let totalWarnings = 0;
-        const linter = new DiagnosticsLinter();
-
-        for (const file of srcFiles) {
-          const content = fileContents[file]!;
-          const fileUri = Uri.file(file);
-
-          // Create a mock document suitable for DiagnosticsLinter
-          const mockDoc: any = {
-            uri: fileUri,
-            fileName: file,
-            languageId: "d7basic",
-            lineCount: content.split(/\r?\n/).length,
-            getText: () => content,
-          };
-
-          const diagnostics = linter.runDiagnostics(mockDoc, indexer);
-
-          if (diagnostics.length > 0) {
-            console.log(`\nArquivo: ${path.relative(workspaceDir, file)}`);
-            for (const diag of diagnostics) {
-              const severityText = diag.severity === DiagnosticSeverity.Error ? "ERRO" : "AVISO";
+        if (parsed.json) {
+          console.log(JSON.stringify(result, null, 2));
+        } else {
+          if (result.missingFiles.length > 0) {
+            console.error(
+              `[data7-cli] Arquivo(s) não encontrado(s): ${result.missingFiles.join(", ")}`,
+            );
+          }
+          for (const [file, diags] of Object.entries(result.byFile)) {
+            if (diags.length === 0) continue;
+            console.log(`\nArquivo: ${file}`);
+            for (const diag of diags) {
+              const label = diag.severityLabel.toUpperCase();
               console.log(
-                `  [${severityText}] Linha ${diag.range.start.line + 1}: ${diag.message}`,
+                `  [${label}] Linha ${diag.range.start.line + 1}:${diag.range.start.character + 1} (${String(diag.code)}): ${diag.message}`,
               );
-              if (diag.severity === DiagnosticSeverity.Error) totalErrors++;
-              else totalWarnings++;
             }
           }
+          console.log(
+            `\n[data7-cli] Linter finalizado (${result.filesAnalysed} arquivo(s), ${result.indexedModuleFiles} de data7_modules/): ${result.summary.errors} erro(s), ${result.summary.warnings} aviso(s), ${result.summary.hints} hint(s).`,
+          );
         }
 
-        console.log(
-          `\n[data7-cli] Linter finalizado: ${totalErrors} erros, ${totalWarnings} avisos.`,
-        );
-        if (totalErrors > 0) {
+        if (result.summary.errors > 0 || result.missingFiles.length > 0) {
           process.exit(1);
         }
       } catch (err: any) {
@@ -203,6 +270,49 @@ async function run() {
         process.exit(1);
       }
       break;
+    }
+
+    case "run": {
+      if (!parsed.json) {
+        console.log(`[data7-cli] Executando projeto (fluxo F5) em: ${workspaceDir}...`);
+      }
+      try {
+        const result = await runData7Project({
+          workspacePath: workspaceDir,
+          timeoutMs: parsed.timeoutMs,
+          syncDependencies: !parsed.noSync,
+          skipLint: parsed.skipLint,
+          connectionId: parsed.connectionId,
+          executorPath: parsed.executorPath,
+          onOutputChunk: parsed.json
+            ? undefined
+            : (chunk) => {
+                process.stdout.write(chunk);
+              },
+        });
+
+        if (parsed.json) {
+          console.log(JSON.stringify(result, null, 2));
+        } else {
+          if (!result.stdout && result.output) {
+            console.log(result.output);
+          } else if (result.loggerOutput) {
+            console.log(`\n--- Data7 Logs (mod_logger) ---\n${result.loggerOutput}`);
+          }
+          if (result.error) {
+            console.error(`\n[data7-cli] ${result.error}`);
+          }
+        }
+
+        if (!result.ok) {
+          process.exit(1);
+        }
+      } catch (err: any) {
+        console.error(`[data7-cli] Erro ao executar projeto: ${err.message}`);
+        process.exit(1);
+      }
+      break;
+    }
 
     case "help":
     default:
@@ -211,14 +321,15 @@ async function run() {
   }
 }
 
-function printHelp() {
+function printHelp(): void {
   console.log(`
 Uso: data7 <comando> [opções]
 
 Comandos disponíveis:
   sync            Sincroniza e instala as dependências declaradas no data7.json.
   build           Compila o projeto Data7 (.7proj) ativo no workspace.
-  lint            Executa o linter estático em todos os arquivos .bas no diretório src/.
+  lint [arquivos] Executa o linter completo ou parcial (com data7_modules/). Opções: --unused, --sync, --json, --workspace <dir>, --settings <json>.
+  run             Executa o projeto no Executor Data7 (fluxo F5) e exibe o output. Opções: --timeout <ms>, --connection <id>, --executor <path>, --no-sync, --skip-lint, --json.
   publish-local   Publica o módulo atual localmente de forma privada.
   publish-online  Publica o módulo online criando Fork e Pull Request no GitHub.
   unpublish-online <module>  Abre um PR para remover um módulo do catálogo online.
@@ -236,20 +347,4 @@ function findProjectFile(dir: string): string | null {
   return null;
 }
 
-function getBasFilesRecursive(dir: string): string[] {
-  let results: string[] = [];
-  if (!fs.existsSync(dir)) return results;
-  const list = fs.readdirSync(dir);
-  for (const file of list) {
-    const filePath = path.join(dir, file);
-    const stat = fs.statSync(filePath);
-    if (stat && stat.isDirectory()) {
-      results = results.concat(getBasFilesRecursive(filePath));
-    } else if (filePath.toLowerCase().endsWith(".bas")) {
-      results.push(filePath);
-    }
-  }
-  return results;
-}
-
-run();
+void run();

@@ -1,17 +1,18 @@
 /**
  * Tool `data7_lint_bas` — runs the production `DiagnosticsLinter`
- * against an inline `.bas` snippet and returns the diagnostics as JSON
- * (code + message + range + payload data).
- *
- * Uses the pure core VS Code adapter, so it can run outside the extension host.
+ * against a real `.bas` file on disk (`filePath`) or an inline snippet (`code`)
+ * with full workspace and `data7_modules/` symbol context.
  */
+import * as path from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { DiagnosticsLinter } from "../../diagnostics/diagnostics";
 import type { WorkspaceSymbolIndexer } from "../../analysis/symbol-indexer";
 import { getAnalysisHost } from "../../analysis/analysis-host";
+import { lintWorkspaceProject } from "../../workspace/workspace-linter";
 import { setInlineDocument } from "../runtime/workspace-loader";
+import { resolveWorkspaceDir } from "../utils/modules-catalog";
 
 interface SerialDiagnostic {
   readonly code: unknown;
@@ -111,33 +112,121 @@ function serialise(
 
 export interface LintToolDeps {
   readonly getIndexer: () => WorkspaceSymbolIndexer;
+  readonly getWorkspacePath?: () => string | undefined;
 }
 
 export function registerLintBas(server: McpServer, deps: LintToolDeps): void {
   server.registerTool(
     "data7_lint_bas",
     {
-      title: "Rodar o linter Data7 sobre um trecho de código",
+      title: "Rodar o linter Data7 em arquivo real ou trecho de código",
       description:
-        "Aplica o DiagnosticsLinter (mesmo do editor) sobre o conteúdo `.bas` informado e devolve a lista de diagnósticos com code, message, severity, range e payload tipado.",
+        "Aplica o DiagnosticsLinter (mesmo do editor) sobre um arquivo `.bas` real em disco (`filePath`, considerando `src/` e `data7_modules/`) ou sobre um trecho inline (`code`), devolvendo diagnósticos com code, message, severity e range.",
       inputSchema: {
-        code: z.string().min(1).describe("Conteúdo `.bas` a lintar."),
+        filePath: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            "Caminho do arquivo `.bas`/`.d7b` em disco (relativo ao workspace ou absoluto). Preferível ao envio de `code` para evitar passar conteúdo grande.",
+          ),
+        workspacePath: z
+          .string()
+          .optional()
+          .describe("Raiz opcional do projeto Data7 quando `filePath` for relativo."),
+        code: z
+          .string()
+          .min(1)
+          .optional()
+          .describe("Conteúdo `.bas` inline (opcional quando `filePath` é informado)."),
         uri: z
           .string()
           .optional()
-          .describe(
-            "URI opcional. Quando ausente, usa `file:///__inline__.bas`. Útil quando o agente quer simular um arquivo dentro do workspace já indexado.",
-          ),
+          .describe("URI opcional quando usando `code`. Se ausente, usa `file:///__inline__.bas`."),
       },
     },
-    (args) => {
+    async (args) => {
+      if (!args.filePath && !args.code) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                { error: "Informe `filePath` (caminho real do arquivo) ou `code`." },
+                null,
+                2,
+              ),
+            },
+          ],
+        };
+      }
+
+      if (args.filePath) {
+        const workspacePath = resolveWorkspaceDir(args.workspacePath, deps.getWorkspacePath?.());
+        const linted = await lintWorkspaceProject({
+          workspacePath,
+          files:
+            args.code !== undefined
+              ? [{ path: args.filePath, content: args.code }]
+              : [args.filePath],
+          indexer: deps.getIndexer(),
+          includeUnusedCode: false,
+        });
+
+        if (linted.missingFiles.length > 0 && args.code === undefined) {
+          return {
+            isError: true,
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  {
+                    error: `Arquivo não encontrado: '${args.filePath}'.`,
+                    workspacePath: linted.workspacePath,
+                  },
+                  null,
+                  2,
+                ),
+              },
+            ],
+          };
+        }
+
+        const firstEntry = Object.entries(linted.byFile)[0];
+        const diagnostics = firstEntry ? firstEntry[1] : [];
+        const resolvedPath =
+          workspacePath && !path.isAbsolute(args.filePath)
+            ? path.resolve(workspacePath, args.filePath)
+            : path.resolve(args.filePath);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                {
+                  filePath: firstEntry?.[0] ?? args.filePath,
+                  resolvedPath,
+                  workspacePath: linted.workspacePath,
+                  count: diagnostics.length,
+                  diagnostics,
+                },
+                null,
+                2,
+              ),
+            },
+          ],
+        };
+      }
+
+      const code = args.code ?? "";
       const indexer = deps.getIndexer();
       const uri = args.uri ?? "file:///__inline__.bas";
-      setInlineDocument(indexer, args.code, uri);
-      const doc = buildInlineDoc(uri, args.code);
-      // Mark the buffer as open on the AnalysisHost so isFileValid accepts it.
+      setInlineDocument(indexer, code, uri);
+      const doc = buildInlineDoc(uri, code);
       const host = getAnalysisHost();
-      host.setOpenDocuments?.([{ uri, version: 1, getText: () => args.code }]);
+      host.setOpenDocuments?.([{ uri, version: 1, getText: () => code }]);
       let diagnostics: SerialDiagnostic[] = [];
       try {
         const raw = DiagnosticsLinter.runAdvancedDiagnostics(

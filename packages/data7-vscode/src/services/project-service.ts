@@ -6,14 +6,17 @@ import {
   PROJECT_CONFIG_FILENAME,
   WorkspaceSymbolIndexer,
   createDefaultProjectMetadata,
+  findProjectPathsFromPath,
   generateProjectGuid,
   getCoreModulesPath,
   isRecord,
   isXmlRecord,
+  loadAvailableConnectionsFromExecutorDir,
   logger,
   parseProjectXml,
   readConfiguration,
   readProjectConfig,
+  resolveProjectPathsFromDir,
   xmlRecord,
 } from "@data7/core";
 
@@ -24,21 +27,6 @@ import * as fs from "fs";
 import { RepositoryService } from "./repository-service";
 import { DependencyService } from "./dependency-service";
 import { ExtensionSettingsService } from "./extension-settings-service";
-
-/**
- * Returns the first non-empty record under one of the candidate keys.
- * Returns undefined if none of them produce a record with at least one own key.
- */
-function pickFirstRecord(
-  parent: Record<string, unknown>,
-  keys: string[],
-): Record<string, unknown> | undefined {
-  for (const key of keys) {
-    const rec = xmlRecord(parent, key);
-    if (Object.keys(rec).length > 0) return rec;
-  }
-  return undefined;
-}
 
 import { WorkspaceTrustService } from "./workspace-trust-service";
 
@@ -58,17 +46,7 @@ export class ProjectService {
    * project workspace directory and the resolved `.7Proj` file path when found.
    */
   public static findProjectPaths(filePath: string): ProjectPaths | undefined {
-    let currentDir = path.dirname(filePath);
-    const root = path.parse(currentDir).root;
-
-    while (currentDir && currentDir !== root) {
-      const configPath = path.join(currentDir, PROJECT_CONFIG_FILENAME);
-      if (fs.existsSync(configPath)) {
-        return this.resolveProjectPaths(currentDir, configPath);
-      }
-      currentDir = path.dirname(currentDir);
-    }
-    return undefined;
+    return findProjectPathsFromPath(filePath);
   }
 
   /**
@@ -84,32 +62,9 @@ export class ProjectService {
 
     const firstFolder = vscode.workspace.workspaceFolders?.[0];
     if (firstFolder) {
-      const workspaceDir = firstFolder.uri.fsPath;
-      const configPath = path.join(workspaceDir, PROJECT_CONFIG_FILENAME);
-      if (fs.existsSync(configPath)) {
-        return this.resolveProjectPaths(workspaceDir, configPath);
-      }
+      return resolveProjectPathsFromDir(firstFolder.uri.fsPath);
     }
     return undefined;
-  }
-
-  private static resolveProjectPaths(workspaceDir: string, configPath: string): ProjectPaths {
-    try {
-      const files = fs.readdirSync(workspaceDir);
-      const projFile = files.find((f) => f.toLowerCase().endsWith(".7proj"));
-      if (projFile) {
-        return { workspaceDir, projectFilePath: path.join(workspaceDir, projFile) };
-      }
-      const cfg = readProjectConfig(configPath);
-      // `cfg.nome` is always a string in the narrowed snapshot — empty when
-      // the JSON is missing `nome`. Treat empty as "absent" by checking
-      // truthiness explicitly so the workspace-directory fallback kicks in.
-      const projName = cfg && cfg.nome.length > 0 ? cfg.nome : path.basename(workspaceDir);
-      return { workspaceDir, projectFilePath: path.join(workspaceDir, `${projName}.7Proj`) };
-    } catch {
-      const projName = path.basename(workspaceDir);
-      return { workspaceDir, projectFilePath: path.join(workspaceDir, `${projName}.7Proj`) };
-    }
   }
 
   /**
@@ -171,60 +126,7 @@ export class ProjectService {
    * Loads available database connections from the Data7 Executor config file.
    */
   public static loadAvailableConnections(): DbConnection[] {
-    const { executorPath } = readConfiguration();
-    let executorDir = "";
-
-    if (executorPath && !executorPath.includes("[Executor.exe") && fs.existsSync(executorPath)) {
-      executorDir = path.dirname(executorPath);
-    } else {
-      const fallbackDir = "C:\\Data7\\bin";
-      if (fs.existsSync(fallbackDir)) {
-        executorDir = fallbackDir;
-      }
-    }
-
-    if (!executorDir) {
-      logger.info("Pasta do executor do Data7 não encontrada ou não configurada.");
-      return [];
-    }
-
-    let configFile = path.join(executorDir, "dataset.config");
-    if (!fs.existsSync(configFile)) {
-      configFile = path.join(executorDir, "Data7.Config");
-    }
-    if (!fs.existsSync(configFile)) {
-      logger.info(`Nenhum arquivo de configuração de conexões encontrado em ${executorDir}`);
-      return [];
-    }
-
-    try {
-      const xml = fs.readFileSync(configFile, "utf-8");
-      const parsed = parseProjectXml(xml);
-      const root: Record<string, unknown> = isXmlRecord(parsed)
-        ? (pickFirstRecord(parsed, ["Configurações", "Configuracoes"]) ?? parsed)
-        : {};
-      const itemsRaw = root.Item;
-      if (!itemsRaw) return [];
-      const itemList = Array.isArray(itemsRaw) ? itemsRaw : [itemsRaw];
-
-      const connections: DbConnection[] = [];
-      for (const item of itemList) {
-        if (!isXmlRecord(item)) continue;
-        const id =
-          (typeof item["@_ID"] === "string" ? item["@_ID"] : undefined) ??
-          (typeof item.ID === "string" ? item.ID : undefined);
-        const desc =
-          (typeof item["Descrição"] === "string" ? item["Descrição"] : undefined) ??
-          (typeof item.Descricao === "string" ? item.Descricao : "");
-        if (id) {
-          connections.push({ id: id.trim(), desc: desc.trim() });
-        }
-      }
-      return connections;
-    } catch (err: unknown) {
-      logger.error(`Erro ao ler conexões de banco de dados em ${configFile}`, err);
-      return [];
-    }
+    return loadAvailableConnectionsFromExecutorDir(readConfiguration().executorPath);
   }
 
   /**

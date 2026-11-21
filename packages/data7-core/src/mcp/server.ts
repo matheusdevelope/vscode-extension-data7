@@ -44,6 +44,7 @@ import { registerListControls } from "./tools/list-controls";
 import { registerTranspileBas } from "./tools/transpile-bas";
 import { registerLintBas } from "./tools/lint-bas";
 import { registerLintProject } from "./tools/lint-project";
+import { registerRunProject } from "./tools/run-project";
 import { registerSuggestImport } from "./tools/suggest-import";
 import { registerListModules } from "./tools/list-modules";
 import { registerInstallModules } from "./tools/install-modules";
@@ -65,17 +66,23 @@ import {
   installAnalysisHost,
   workspaceFolderFromPath,
 } from "../analysis/analysis-host";
+import { setExtensionRootOverride, setRepoBasPathOverride } from "../infra/extension-paths";
+import { resolveExtensionSettingsFilePath } from "../infra/extension-settings";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
 interface CliOptions {
   readonly standalone: boolean;
   readonly workspace?: string;
   readonly docsRoot?: string;
+  readonly settings?: string;
 }
 
 function parseCliArgs(argv: readonly string[]): CliOptions {
   let standalone = true;
   let workspace: string | undefined;
   let docsRoot: string | undefined;
+  let settings: string | undefined;
   for (const arg of argv) {
     if (arg === "--standalone") standalone = true;
     else if (arg.startsWith("--workspace=")) {
@@ -83,14 +90,20 @@ function parseCliArgs(argv: readonly string[]): CliOptions {
       standalone = false;
     } else if (arg.startsWith("--docs-root=")) {
       docsRoot = arg.slice("--docs-root=".length);
+    } else if (arg.startsWith("--settings=")) {
+      settings = arg.slice("--settings=".length);
     }
   }
-  return { standalone, workspace, docsRoot };
+  return { standalone, workspace, docsRoot, settings };
 }
 
 export interface BuildServerOptions {
   /** Optional workspace path. When provided, M3 tools see a preloaded indexer. */
   readonly workspacePath?: string;
+  /** Optional path to the IDE `extension-settings.json` file. */
+  readonly settingsPath?: string;
+  /** Enables IDE globalStorage auto-discovery when `settingsPath` is omitted (CLI mode). */
+  readonly discoverIdeSettingsFallback?: boolean;
 }
 
 /**
@@ -103,11 +116,25 @@ export function buildServer(options: BuildServerOptions = {}): {
   counts: { resources: number; tools: number; prompts: number };
   indexer: WorkspaceSymbolIndexer;
 } {
+  const resolvedSettings = resolveExtensionSettingsFilePath({
+    explicitPath: options.settingsPath,
+    scriptPath: process.argv[1],
+    discoverIdeFallback: options.discoverIdeSettingsFallback,
+  });
+  if (resolvedSettings) {
+    const siblingRepoDir = path.join(path.dirname(resolvedSettings), "repository");
+    if (fs.existsSync(siblingRepoDir)) {
+      setRepoBasPathOverride(siblingRepoDir);
+    }
+  }
+
   installAnalysisHost(
     createNodeAnalysisHost({
       workspaceFolders: options.workspacePath
         ? [workspaceFolderFromPath(options.workspacePath)]
         : undefined,
+      settingsPath: resolvedSettings,
+      discoverIdeSettingsFallback: options.discoverIdeSettingsFallback,
       log: (level, message, err) => {
         if (level === "error") {
           process.stderr.write(
@@ -153,7 +180,7 @@ export function buildServer(options: BuildServerOptions = {}): {
   registerGuide(server);
   registerModulesCatalog(server, { getWorkspacePath: () => options.workspacePath });
 
-  // Tools — lookup + executable + suggest_import + list_controls + modules.
+  // Tools — lookup + executable + suggest_import + list_controls + modules + run.
   registerSearchSymbol(server);
   registerDescribeSymbol(server);
   registerSearchExamples(server);
@@ -163,8 +190,15 @@ export function buildServer(options: BuildServerOptions = {}): {
   registerListSugar(server);
   registerListControls(server);
   registerTranspileBas(server, { getIndexer: () => indexer });
-  registerLintBas(server, { getIndexer: () => indexer });
-  registerLintProject(server);
+  registerLintBas(server, {
+    getIndexer: () => indexer,
+    getWorkspacePath: () => options.workspacePath,
+  });
+  registerLintProject(server, {
+    getWorkspacePath: () => options.workspacePath,
+    getIndexer: () => indexer,
+  });
+  registerRunProject(server, { getWorkspacePath: () => options.workspacePath });
   registerSuggestImport(server, { getIndexer: () => indexer });
   registerListModules(server, { getWorkspacePath: () => options.workspacePath });
   registerInstallModules(server, {
@@ -180,7 +214,7 @@ export function buildServer(options: BuildServerOptions = {}): {
   registerFormSkeleton(server);
 
   const RESOURCE_COUNT = 12;
-  const TOOL_COUNT = 14;
+  const TOOL_COUNT = 15;
   const PROMPT_COUNT = 5;
   // `registerMeta` last so it can carry the final capability counts.
   registerMeta(server, {
@@ -202,10 +236,21 @@ export function buildServer(options: BuildServerOptions = {}): {
 
 export async function main(argv: readonly string[]): Promise<void> {
   const cli = parseCliArgs(argv);
+  const docsRoot = cli.docsRoot ?? process.env.DATA7_DOCS_ROOT;
   if (cli.docsRoot) setDocsRootOverride(cli.docsRoot);
+  if (docsRoot) {
+    const extRoot = path.resolve(docsRoot, "..");
+    if (fs.existsSync(path.join(extRoot, "core_modules"))) {
+      setExtensionRootOverride(extRoot);
+    }
+  }
   void cli.standalone;
 
-  const { server } = buildServer({ workspacePath: cli.workspace });
+  const { server } = buildServer({
+    workspacePath: cli.workspace,
+    settingsPath: cli.settings,
+    discoverIdeSettingsFallback: true,
+  });
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

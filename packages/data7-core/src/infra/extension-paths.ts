@@ -48,6 +48,23 @@ export function initializeExtensionPaths(context: vscode.ExtensionContext): void
 }
 
 /**
+ * Overrides the extension root path for headless processes (such as the MCP
+ * server launched with `--docs-root=<ext>/docs`) so {@link getCoreModulesPath}
+ * resolves to the extension's shipped `core_modules` directory.
+ */
+export function setExtensionRootOverride(rootPath: string | undefined): void {
+  initializedExtensionRootPath = rootPath && fs.existsSync(rootPath) ? rootPath : undefined;
+}
+
+/**
+ * Overrides the private-modules repository folder for headless processes (such
+ * as MCP/CLI) that locate the IDE's `globalStorage/repository` directory.
+ */
+export function setRepoBasPathOverride(repoPath: string | undefined): void {
+  initializedRepoBasPath = repoPath && fs.existsSync(repoPath) ? repoPath : undefined;
+}
+
+/**
  * Returns the absolute path of the private-modules repository folder. Falls
  * back to `~/.data7_extension/repository` when the activation initialiser
  * has not run yet (test environment).

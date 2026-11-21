@@ -98,3 +98,8 @@ export * from "./modules/repository-query-service";
 export * from "./modules/dependency-synchronizer";
 export * from "./modules/module-orchestrator";
 export * from "./modules/module-publish-validation";
+
+// workspace
+export * from "./workspace/project-paths";
+export * from "./workspace/workspace-linter";
+export * from "./workspace/project-runner";

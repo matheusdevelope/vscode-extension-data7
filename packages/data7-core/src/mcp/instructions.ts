@@ -73,5 +73,6 @@ export const MCP_SERVER_INSTRUCTIONS = [
   "",
   MCP_ARCHITECTURE_GUIDANCE,
   "",
-  "- Consulte `data7://idioms` antes de gerar código novo e valide arquivos `.bas` com `data7_lint_bas` / `data7_lint_project`.",
+  "- Consulte `data7://idioms` antes de gerar código novo.",
+  "- **Validação (`data7_lint_project` / `data7_lint_bas`) e execução F5 (`data7_run_project`)**: use `data7_lint_project` sem precisar passar conteúdo dos arquivos `.bas` — omita `files` para validar o projeto inteiro direto do disco (considerando `src/` e `data7_modules/`) ou informe apenas os caminhos reais alterados em `files` (`['src/arquivo.bas']`). Use `data7_run_project` para rodar o fluxo completo do F5 (lint + `.7Proj` de execução + `Executor.exe`) e obter `stdout`, erros de compilação do Data7 e logs do `mod_logger`.",
 ].join("\n");

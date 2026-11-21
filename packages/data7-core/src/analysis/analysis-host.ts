@@ -17,6 +17,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "../platform/vscode-api";
 import { stripUtf8Bom } from "../utils/utf8-bom";
+import { installExtensionSettingsProvider } from "../infra/configuration";
+import {
+  createDiskExtensionSettingsReader,
+  resolveExtensionSettingsFilePath,
+} from "../infra/extension-settings";
 
 export type AnalysisLogLevel = "info" | "warn" | "error";
 
@@ -73,6 +78,10 @@ export interface NodeAnalysisHostOptions {
   /** Documents considered open (MCP/CLI inject ephemeral buffers here). */
   readonly openDocuments?: Iterable<AnalysisHostDocument>;
   readonly workspaceFolders?: readonly AnalysisWorkspaceFolder[];
+  /** Explicit path to `extension-settings.json` (from `--settings=...` or IDE storage). */
+  readonly settingsPath?: string;
+  /** When true and `settingsPath` is omitted, searches IDE globalStorage folders. */
+  readonly discoverIdeSettingsFallback?: boolean;
   /** Override the default no-op logger (e.g. write to stderr in CLI). */
   readonly log?: AnalysisHost["log"];
   readonly fs?: AnalysisHostFs;
@@ -169,6 +178,15 @@ export function createNodeAnalysisHost(options: NodeAnalysisHostOptions = {}): A
       }
     },
   };
+
+  const resolvedSettingsPath = resolveExtensionSettingsFilePath({
+    explicitPath: options.settingsPath,
+    discoverIdeFallback: options.discoverIdeSettingsFallback,
+  });
+  if (resolvedSettingsPath) {
+    const reader = createDiskExtensionSettingsReader(resolvedSettingsPath);
+    installExtensionSettingsProvider(() => reader.read());
+  }
 
   return host;
 }

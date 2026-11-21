@@ -1,172 +1,143 @@
 /**
- * Tool `data7_lint_project` — lints an entire project snapshot
- * (multiple `.bas` files passed inline by the agent) using the same
- * `DiagnosticsLinter` the live extension runs.
- *
- * The MCP client supplies a small in-memory snapshot
- * (`{ files: [{ path, content }] }`), the tool seeds a detached
- * indexer with all of them, then lints each file and groups the
- * diagnostics by file path.
- *
- * Use case: an AI agent rewriting multiple files in a project can
- * verify the partial result without opening VS Code.
+ * Tool `data7_lint_project` — lints a Data7 project directly from disk
+ * (full project, a partial list of real file paths, or inline content overlays)
+ * using the production `DiagnosticsLinter` with full `src/` and `data7_modules/`
+ * symbol indexing.
  */
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-import { DiagnosticsLinter } from "../../diagnostics/diagnostics";
-import { WorkspaceSymbolIndexer } from "../../analysis/symbol-indexer";
-import { getAnalysisHost } from "../../analysis/analysis-host";
+import type { WorkspaceSymbolIndexer } from "../../analysis/symbol-indexer";
+import { lintWorkspaceProject } from "../../workspace/workspace-linter";
+import { resolveWorkspaceDir } from "../utils/modules-catalog";
 
-interface InlineDoc {
-  uri: { toString(): string; fsPath: string };
-  languageId: string;
-  lineCount: number;
-  getText(range?: {
-    start: { line: number; character: number };
-    end: { line: number; character: number };
-  }): string;
-  lineAt(i: number): {
-    text: string;
-    range: {
-      start: { line: number; character: number };
-      end: { line: number; character: number };
-    };
-  };
-  getWordRangeAtPosition(pos: { line: number; character: number }):
-    | {
-        start: { line: number; character: number };
-        end: { line: number; character: number };
-      }
-    | undefined;
+export interface LintProjectToolDeps {
+  readonly getWorkspacePath: () => string | undefined;
+  readonly getIndexer: () => WorkspaceSymbolIndexer;
 }
 
-function buildInlineDoc(uri: string, text: string): InlineDoc {
-  const lines = text.split(/\r?\n/);
-  return {
-    uri: {
-      toString: () => uri,
-      fsPath: uri.replace("file:///", "").replace(/\//g, "\\"),
-    },
-    languageId: "d7basic",
-    lineCount: lines.length,
-    getText: (range) => {
-      if (!range) return text;
-      const line = lines[range.start.line] ?? "";
-      return line.substring(range.start.character, range.end.character);
-    },
-    lineAt: (i) => ({
-      text: lines[i] ?? "",
-      range: {
-        start: { line: i, character: 0 },
-        end: { line: i, character: (lines[i] ?? "").length },
-      },
-    }),
-    getWordRangeAtPosition: (pos) => {
-      const line = lines[pos.line] ?? "";
-      const re = /[A-Za-z_]\w*/g;
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(line)) !== null) {
-        if (pos.character >= m.index && pos.character <= m.index + m[0].length) {
-          return {
-            start: { line: pos.line, character: m.index },
-            end: { line: pos.line, character: m.index + m[0].length },
-          };
-        }
-      }
-      return undefined;
-    },
-  };
-}
-
-function pathToUri(p: string): string {
-  if (p.startsWith("file:///")) return p;
-  const normalised = p.replace(/\\/g, "/");
-  return normalised.startsWith("/") ? `file://${normalised}` : `file:///${normalised}`;
-}
-
-interface DiagOut {
-  readonly code: unknown;
-  readonly message: string;
-  readonly severity: number;
-  readonly range: {
-    readonly start: { line: number; character: number };
-    readonly end: { line: number; character: number };
-  };
-  readonly data?: unknown;
-}
-
-export function registerLintProject(server: McpServer): void {
+export function registerLintProject(server: McpServer, deps: LintProjectToolDeps): void {
   server.registerTool(
     "data7_lint_project",
     {
-      title: "Lintar projeto Data7 com snapshot inline",
+      title: "Lintar projeto Data7 (completo, parcial por path ou snapshot)",
       description:
-        "Recebe um snapshot do projeto ({ files: [{path, content}], ... }) e devolve diagnósticos por arquivo. Útil quando a IA reescreveu múltiplos arquivos e quer validar antes do build.",
+        "Executa o linter Data7 sobre o projeto inteiro ou um subconjunto de arquivos reais em disco (indexando automaticamente `src/` e `data7_modules/`), sem precisar enviar o conteúdo dos arquivos. Também aceita overlays `{ path, content }` em memória quando necessário.",
       inputSchema: {
+        workspacePath: z
+          .string()
+          .optional()
+          .describe(
+            "Raiz do projeto Data7 contendo `data7.json`. Opcional quando o servidor iniciou com `--workspace=<caminho>` ou quando `files` contém caminhos reais dentro do projeto.",
+          ),
         files: z
           .array(
-            z.object({
-              path: z.string().min(1).describe("Caminho relativo do arquivo (e.g. src/mod_x.bas)"),
-              content: z.string().describe("Conteúdo `.bas`."),
-            }),
+            z.union([
+              z.string().min(1),
+              z.object({
+                path: z
+                  .string()
+                  .min(1)
+                  .describe("Caminho relativo ao workspace ou absoluto do arquivo `.bas`/`.d7b`."),
+                content: z
+                  .string()
+                  .optional()
+                  .describe("Conteúdo opcional em memória; quando omitido, lê direto do disco."),
+              }),
+            ]),
           )
-          .min(1)
-          .describe("Lista de arquivos a indexar/lintar. Pelo menos 1."),
+          .optional()
+          .describe(
+            "Opcional. Omita para lintar todo o projeto; ou informe paths reais (ex.: ['src/services/auth.bas']) para lint parcial com contexto completo de `src/` e `data7_modules/`.",
+          ),
+        includeUnusedCode: z
+          .boolean()
+          .optional()
+          .describe(
+            "Quando true, inclui avisos `unused-code` via análise de alcançabilidade a partir de Principal (padrão: true no lint completo, false no lint parcial).",
+          ),
+        syncDependencies: z
+          .boolean()
+          .optional()
+          .describe(
+            "Quando true, sincroniza dependências declaradas em `data7.json` para `data7_modules/` antes de lintar.",
+          ),
+        severityFilter: z
+          .enum(["all", "error", "warning"])
+          .optional()
+          .describe(
+            "Filtra severidade retornada ('all' padrão, 'error' apenas erros, 'warning' erros+avisos).",
+          ),
+        maxDiagnostics: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("Limite opcional de diagnósticos detalhados retornados no JSON."),
       },
     },
-    (args) => {
-      const indexer = WorkspaceSymbolIndexer.createDetached();
-      const docs: { path: string; uri: string; doc: InlineDoc }[] = [];
+    async (args) => {
+      const explicitOrDefaultWorkspace = resolveWorkspaceDir(
+        args.workspacePath,
+        deps.getWorkspacePath(),
+      );
+      const hasInlineContent = Boolean(
+        args.files?.some((item) => typeof item !== "string" && item.content !== undefined),
+      );
+      const hasFilePaths = Boolean(args.files && args.files.length > 0);
 
-      for (const file of args.files) {
-        const uri = pathToUri(file.path);
-        indexer.updateFileContent(uri, file.content);
-        docs.push({ path: file.path, uri, doc: buildInlineDoc(uri, file.content) });
+      if (!explicitOrDefaultWorkspace && !hasInlineContent && !hasFilePaths) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                {
+                  error:
+                    "Informe `workspacePath`, passe `files` com caminhos reais dentro do projeto Data7, ou inicie o servidor MCP com `--workspace=<caminho>`.",
+                },
+                null,
+                2,
+              ),
+            },
+          ],
+        };
       }
 
-      const host = getAnalysisHost();
-      host.setOpenDocuments?.(
-        docs.map((d) => ({
-          uri: d.uri,
-          version: 1,
-          getText: () => d.doc.getText(),
-        })),
-      );
+      const result = await lintWorkspaceProject({
+        workspacePath: explicitOrDefaultWorkspace,
+        files: args.files,
+        indexer: deps.getIndexer(),
+        includeUnusedCode: args.includeUnusedCode,
+        syncDependencies: args.syncDependencies,
+        severityFilter: args.severityFilter,
+        maxDiagnostics: args.maxDiagnostics,
+      });
 
-      const result: Record<string, DiagOut[]> = {};
-      try {
-        for (const d of docs) {
-          const raw = DiagnosticsLinter.runAdvancedDiagnostics(
-            d.doc as unknown as Parameters<typeof DiagnosticsLinter.runAdvancedDiagnostics>[0],
-            indexer,
-          );
-          result[d.path] = raw.map((diag) => {
-            const range = diag.range as {
-              start: { line: number; character: number };
-              end: { line: number; character: number };
-            };
-            const withData = diag as unknown as { data?: unknown };
-            return {
-              code: diag.code,
-              message: diag.message,
-              severity: diag.severity,
-              range: { start: range.start, end: range.end },
-              data: withData.data,
-            };
-          });
-        }
-      } finally {
-        host.setOpenDocuments?.([]);
+      if (!result.workspacePath && !hasInlineContent) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                {
+                  error:
+                    "Não foi possível localizar um projeto Data7 (`data7.json`) a partir dos argumentos informados.",
+                  missingFiles: result.missingFiles,
+                },
+                null,
+                2,
+              ),
+            },
+          ],
+        };
       }
 
-      const totalCount = Object.values(result).reduce((acc, list) => acc + list.length, 0);
-      const text = JSON.stringify(
-        { filesAnalysed: docs.length, totalDiagnostics: totalCount, byFile: result },
-        null,
-        2,
-      );
-      return { content: [{ type: "text", text }] };
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+      };
     },
   );
 }
