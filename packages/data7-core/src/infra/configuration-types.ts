@@ -15,6 +15,8 @@ export interface Data7Configuration {
       readonly sugars: boolean;
       /** When false, the stack-trace sugar is never applied, even if the project opts in. */
       readonly stackTrace: boolean;
+      /** When false, global Print calls are never rewritten to mod_logger. */
+      readonly interceptPrint: boolean;
     };
     readonly diagnostics: {
       readonly enabled: boolean;
@@ -51,7 +53,7 @@ export interface Data7Configuration {
 export const DEFAULT_EXCLUDE: readonly string[] = ["**/node_modules/**", "**/.git/**", "**/out/**"];
 
 export const DEFAULT_FEATURES: Data7Configuration["features"] = {
-  language: { generics: true, sugars: true, stackTrace: true },
+  language: { generics: true, sugars: true, stackTrace: true, interceptPrint: true },
   diagnostics: { enabled: true, lintWorkspaceOnStartup: false, useLanguageServer: false },
   workspace: {
     detectProjectFiles: true,

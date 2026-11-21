@@ -18,7 +18,7 @@ export const DEFAULT_EXTENSION_SETTINGS: Data7Configuration = {
   exclude: ["**/node_modules/**", "**/.git/**", "**/out/**"],
   diagnosticSeverity: {},
   features: {
-    language: { generics: true, sugars: true, stackTrace: true },
+    language: { generics: true, sugars: true, stackTrace: true, interceptPrint: true },
     diagnostics: { enabled: true, lintWorkspaceOnStartup: false, useLanguageServer: false },
     workspace: { detectProjectFiles: true, installMcpServerOnStartup: true },
     save: { autoFixOnSave: true, autoFormatOnSave: true },
@@ -78,6 +78,10 @@ export function normalizeExtensionSettings(
         generics: asBoolean(features?.language?.generics, base.features.language.generics),
         sugars: asBoolean(features?.language?.sugars, base.features.language.sugars),
         stackTrace: asBoolean(features?.language?.stackTrace, base.features.language.stackTrace),
+        interceptPrint: asBoolean(
+          features?.language?.interceptPrint,
+          base.features.language.interceptPrint,
+        ),
       },
       diagnostics: {
         enabled: asBoolean(features?.diagnostics?.enabled, base.features.diagnostics.enabled),

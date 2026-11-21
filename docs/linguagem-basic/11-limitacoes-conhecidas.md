@@ -194,17 +194,33 @@ Else
 End If
 ```
 
-### 22. Case-insensitive: variável não pode colidir com nome de tipo
+### 22. Case-insensitive: identificadores, colisões e palavras reservadas
 
-Como identificadores são **case-insensitive**, declarar uma variável, parâmetro ou campo com o mesmo nome de qualquer tipo visível no escopo (declarado no arquivo, importado via `Imports` ou da System Library) causa erro mesmo com capitalização diferente:
+Como identificadores são **case-insensitive**, declarar uma variável, parâmetro ou campo com o mesmo nome de qualquer tipo, função, `Enun`/factory ou `Namespace` visível no escopo causa erro de redeclaração ou Access Violation (AV) em runtime:
 
 ```basic
-' ERRADO — `field` colide com o tipo `Field`:
+' ERRADO — `field` colide com `Field`; `store` colide com `Store` de `TCertStoreName`:
 Dim field As Field = New Field()
+Dim store As TCertStoreName
 
 ' CERTO — use um identificador diferente:
 Dim itemField As Field = New Field()
 ```
+
+Além disso, evite nomear métodos ou campos com palavras reservadas do compilador/runtime como `Create` (use `Add`), `Get` (use `Gett`/`Fetch`/`Read`) ou `Type` (use `TypeName`/`Kind`).
+
+### 23. Enuns (`TEnum`) em cache, `Declare` no `Namespace`, `Variant`/COM e literais
+
+- **Enuns (`Enun`/`TEnum`) são singletons em cache:** nunca chame `.Free()` em variável ou campo do tipo `Enun`. Em `Dispose`, apenas atribua `Null` (`me.ApiVersion = Null`).
+- **`Declare Function` (Win32):** `Private Declare Function ...` só é válido diretamente dentro de `Namespace`, nunca dentro de `Class`.
+- **`Variant` e objetos COM:** não use `Assigned(v)` em `Variant` — use `IsEmpty(v)` / `Not IsEmpty(v)` e libere com `v = Unassigned`. Getters COM sem argumentos não levam `()` (`textStream.Read`, não `textStream.Read()`).
+- **Chamada de método em literal:** `"0".ToInt64()` não compila; guarde em variável antes (`Dim zeroText As String = "0"`, depois `zeroText.ToInt64()`).
+
+### 24. `Int64` vs `Long`/`Integer` (32 bits), overloads, `&` e ownership/`Free`
+
+- **`Long` é 32 bits:** não atribua `Integer`/`Long` em `Int64`. `CStr(...)`, `TTObjectPrinter.Prop(...)` e `StrToInt64Def(...)` passam por `Integer`/`Long` 32-bit (risco de overflow; prefira `pValue.ToString()`, `PropStr` e `raw.ToInt64()` em variável `String`).
+- **Overloads com `Integer` antes de `String` e `+` em temporário:** `HttpHeaders.Define` resolve o overload `Integer` se chamado com string (AV). Monte a linha em variável `String` nomeada e use `headers.Load(rangeLine)`. Para concatenar strings, use `&` em variáveis locais, nunca `+` em temporários (`"Content-Range:" + contentRange` causa AV no RTL).
+- **Ownership / `Free`:** nunca chame `.Free()` em objeto cuja posse foi assumida por uma fachada (`pOwnsStore = True`, ex.: após `GoogleAuthService.Load(cfg, store)` e `auth.Free()`, não chame `store.Free()` — evita `Invalid pointer operation` em `MyBase.Free()`).
 
 ## Limitações da System Library
 

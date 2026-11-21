@@ -22,6 +22,7 @@ export class BuildCache {
       validateTranspiled: typeof options.validateTranspiled === "function",
       stackTraceLocationMode: options.stackTraceLocationMode,
       stackTraceEnabled: options.stackTraceEnabled,
+      interceptPrintEnabled: options.interceptPrintEnabled,
     });
 
     if (!isBuildSnapshotFresh(snapshot)) return undefined;
@@ -54,6 +55,7 @@ export class BuildCache {
       validateTranspiled: typeof options.validateTranspiled === "function",
       stackTraceLocationMode: options.stackTraceLocationMode,
       stackTraceEnabled: options.stackTraceEnabled,
+      interceptPrintEnabled: options.interceptPrintEnabled,
     });
     recordBuildSnapshot(rebuiltSnapshot);
 

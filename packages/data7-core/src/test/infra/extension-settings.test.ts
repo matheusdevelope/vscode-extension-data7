@@ -16,8 +16,23 @@ describe("extension-settings", () => {
     assert.equal(settings.executorPath, "C:\\Executor.exe");
     assert.equal(settings.features.language.generics, true);
     assert.equal(settings.features.language.stackTrace, true);
+    assert.equal(settings.features.language.interceptPrint, true);
     assert.equal(settings.sugars.enabled, true);
     assert.deepEqual(settings.exclude, [...DEFAULT_EXTENSION_SETTINGS.exclude]);
+  });
+
+  test("normalizeExtensionSettings preserves features.language.interceptPrint when false", () => {
+    const settings = normalizeExtensionSettings({
+      features: {
+        language: {
+          generics: true,
+          sugars: true,
+          stackTrace: true,
+          interceptPrint: false,
+        },
+      },
+    } as Partial<typeof DEFAULT_EXTENSION_SETTINGS>);
+    assert.equal(settings.features.language.interceptPrint, false);
   });
 
   test("migrateLegacyVscodeConfiguration maps deprecated autoFormatOnSave", () => {

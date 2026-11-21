@@ -5,6 +5,7 @@ import {
   isExcluded,
   logger,
   readConfiguration,
+  resolveSugarOptionsFromConfiguration,
 } from "@data7/core";
 import type { BuildProjectOptions } from "@data7/core";
 
@@ -20,19 +21,15 @@ export class ProjectBuildService {
     options: BuildProjectOptions = {},
   ): string {
     const configuration = readConfiguration();
-    const sugars = configuration.sugars;
     const openEditorPaths = this.collectOpenEditorPaths();
     return Builder.buildProject(workspaceDir, outputFilePath, sharedModulesDir, {
       ...options,
       openEditorPaths,
-      sugarOptions: {
-        enabled: configuration.features.language.sugars && sugars.enabled,
-        enabledSugarIds: sugars.enabledIds,
-        disabledSugarIds: sugars.disabledIds,
-      },
+      sugarOptions: resolveSugarOptionsFromConfiguration(configuration),
       genericsEnabled: configuration.features.language.generics,
       stackTraceEnabled: configuration.features.language.stackTrace,
       stackTraceLocationMode: options.stackTraceLocationMode ?? "generated",
+      interceptPrintEnabled: configuration.features.language.interceptPrint,
       isExcluded,
       onWarning: (message) => {
         logger.warn(message);

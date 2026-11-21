@@ -22,6 +22,15 @@ export interface CachedOnlineFile {
   readonly content: string;
 }
 
+/**
+ * Cached README lookup result for an immutable release tag (allows negative caching
+ * for legacy modules published without a root README.md).
+ */
+export interface CachedReleaseReadme {
+  readonly found: boolean;
+  readonly content?: string;
+}
+
 interface ReleaseCacheMetadata {
   readonly repo: string;
   readonly moduleName: string;
@@ -240,6 +249,11 @@ export class OnlineModuleCache {
             // Ignore malformed JSON manifest during cache save.
           }
         }
+        if (normalizedRel.toLowerCase() === "readme.md") {
+          const readmePayload: CachedReleaseReadme = { found: true, content: file.content };
+          const readmeCachePath = safeJoinInside(releaseDir, "_readme.json");
+          fs.writeFileSync(readmeCachePath, JSON.stringify(readmePayload), "utf-8");
+        }
       }
 
       const metadata: ReleaseCacheMetadata = {
@@ -251,6 +265,68 @@ export class OnlineModuleCache {
       };
       fs.mkdirSync(releaseDir, { recursive: true });
       fs.writeFileSync(metaPath, JSON.stringify(metadata), "utf-8");
+    } catch {
+      // Best-effort cache write.
+    }
+  }
+
+  /**
+   * Reads a cached README lookup result for an immutable release tag, falling
+   * back to `_files/README.md` / `_files/readme.md` when a full snapshot exists.
+   */
+  public static readReleaseReadme(
+    repo: string,
+    moduleName: string,
+    releaseTag: string,
+  ): CachedReleaseReadme | undefined {
+    try {
+      const releaseDir = this.getReleaseDir(repo, moduleName, releaseTag);
+      const readmeCachePath = safeJoinInside(releaseDir, "_readme.json");
+      if (fs.existsSync(readmeCachePath)) {
+        const parsed = JSON.parse(fs.readFileSync(readmeCachePath, "utf-8")) as unknown;
+        if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+          const candidate = parsed as Record<string, unknown>;
+          if (typeof candidate.found === "boolean") {
+            return {
+              found: candidate.found,
+              content: typeof candidate.content === "string" ? candidate.content : undefined,
+            };
+          }
+        }
+      }
+
+      for (const relName of ["README.md", "readme.md"]) {
+        const snapshotReadme = safeJoinInside(releaseDir, "_files", relName);
+        if (fs.existsSync(snapshotReadme)) {
+          return {
+            found: true,
+            content: fs.readFileSync(snapshotReadme, "utf-8"),
+          };
+        }
+      }
+      return undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Persists a README lookup result (or negative hit when `content` is undefined)
+   * for an immutable release tag.
+   */
+  public static writeReleaseReadme(
+    repo: string,
+    moduleName: string,
+    releaseTag: string,
+    content: string | undefined,
+  ): void {
+    try {
+      const releaseDir = this.getReleaseDir(repo, moduleName, releaseTag);
+      const readmeCachePath = safeJoinInside(releaseDir, "_readme.json");
+      fs.mkdirSync(path.dirname(readmeCachePath), { recursive: true });
+      const payload: CachedReleaseReadme =
+        content !== undefined ? { found: true, content } : { found: false };
+      fs.writeFileSync(readmeCachePath, JSON.stringify(payload), "utf-8");
     } catch {
       // Best-effort cache write.
     }

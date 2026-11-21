@@ -46,9 +46,12 @@ function firstText(result: unknown): string {
 import { listOfficialArticles } from "../../mcp/resources/official";
 
 describe("MCP server e2e — initialization instructions", () => {
-  test("initialize delivers data7_modules, README.md and read-only guidance", () => {
+  test("initialize delivers data7_modules, module discovery/install tools, README.md and read-only guidance", () => {
     const instructions = client.getInstructions() ?? "";
     assert.match(instructions, /data7_modules/);
+    assert.match(instructions, /data7:\/\/modules\/catalog/);
+    assert.match(instructions, /data7_list_modules/);
+    assert.match(instructions, /data7_install_modules/);
     assert.match(instructions, /README\.md/i);
     assert.match(instructions, /NUNCA edite/i);
     assert.match(instructions, /projetos isolados publicados separadamente/i);
@@ -56,13 +59,28 @@ describe("MCP server e2e — initialization instructions", () => {
     assert.match(instructions, /atualize também o arquivo `README\.md` da raiz/i);
   });
 
-  test("initialize warns about case-insensitive type collisions, flat block scope and English code convention", () => {
+  test("initialize warns about case-insensitive type collisions, reserved names, flat block scope and English code convention", () => {
     const instructions = client.getInstructions() ?? "";
+    assert.match(instructions, /AGENTS\.md/);
     assert.match(instructions, /case-insensitive/i);
     assert.match(instructions, /Dim field As Field/);
-    assert.match(instructions, /If.*For.*NÃO fecham escopo/i);
+    assert.match(instructions, /Create.*Add.*Get.*Gett.*Type.*TypeName/i);
+    assert.match(instructions, /If.*For.*While.*NÃO fecham escopo/i);
     assert.match(instructions, /código em inglês/i);
     assert.match(instructions, /português.*textos finais exibidos em tela/i);
+  });
+
+  test("initialize documents runtime pitfalls (Enun Free, Declare, Variant/COM, Int64, overload/&, ownership)", () => {
+    const instructions = client.getInstructions() ?? "";
+    assert.match(instructions, /NUNCA dê `Free\(\)`/i);
+    assert.match(instructions, /Declare Function.*nunca.*dentro de `Class`/i);
+    assert.match(instructions, /IsEmpty.*Unassigned/);
+    assert.match(instructions, /textStream\.Read/);
+    assert.match(instructions, /zeroText\.ToInt64\(\)/);
+    assert.match(instructions, /Long.*32 bits/i);
+    assert.match(instructions, /PropStr/);
+    assert.match(instructions, /headers\.Load\(rangeLine\)/);
+    assert.match(instructions, /Invalid pointer operation/);
   });
 
   test("initialize enforces unique namespace per file, granular SOLID/DRY design and src folder structure", () => {
@@ -104,11 +122,14 @@ describe("MCP server e2e — resource reads", () => {
     const text = firstText(r);
     const conventionsIdx = text.indexOf("# 12 — Convenções idiomáticas");
     const limitationsIdx = text.indexOf("# 11 — Limitações conhecidas");
+    assert.match(text, /AGENTS\.md/);
     assert.match(text, /data7_modules/);
     assert.match(text, /README\.md/i);
     assert.match(text, /descartada no próximo build/i);
     assert.match(text, /case-insensitive/i);
     assert.match(text, /If.*For.*NÃO fecham escopo/i);
+    assert.match(text, /IsEmpty.*Unassigned/);
+    assert.match(text, /PropStr/);
     assert.match(text, /código em inglês/i);
     assert.match(text, /Hierarquia de coleções/);
     assert.match(text, /array-list/);
@@ -132,16 +153,16 @@ describe("MCP server e2e — resource reads", () => {
     };
     assert.match(meta.instructions, /data7_modules/);
     assert.match(meta.instructions, /README\.md/i);
-    assert.equal(meta.capabilities.resources, 10);
-    assert.equal(meta.capabilities.tools, 12);
+    assert.equal(meta.capabilities.resources, 12);
+    assert.equal(meta.capabilities.tools, 14);
     assert.equal(meta.capabilities.prompts, 5);
   });
 });
 
 describe("MCP server e2e — tools", () => {
-  test("tools/list exposes 12 tools", async () => {
+  test("tools/list exposes 14 tools", async () => {
     const r = await client.listTools();
-    assert.equal(r.tools.length, 12);
+    assert.equal(r.tools.length, 14);
   });
 
   test("data7_list_controls returns instantiable controls, excludes VCL bases", async () => {

@@ -17,6 +17,7 @@ export interface BuildSnapshotOptions {
   readonly optimizationOverride?: BuildOptimizationOverride;
   readonly stackTraceLocationMode?: StackTraceLocationMode;
   readonly stackTraceEnabled?: boolean;
+  readonly interceptPrintEnabled?: boolean;
 }
 
 export interface BuildSnapshotEntry {
@@ -63,6 +64,7 @@ export function computeBuildSnapshot(
     vscodeLoggerFilePath: normalizeOptionalPath(options.vscodeLoggerFilePath),
     stackTraceLocationMode: options.stackTraceLocationMode ?? null,
     stackTraceEnabled: options.stackTraceEnabled ?? null,
+    interceptPrintEnabled: options.interceptPrintEnabled ?? null,
   });
   const payload = {
     schemaVersion: BUILD_SNAPSHOT_SCHEMA_VERSION,

@@ -21,6 +21,11 @@ export interface RepositoryModuleEntry {
   readonly releaseTag?: string;
 }
 
+export interface RepositoryModuleWithReadme extends RepositoryModuleEntry {
+  readonly hasReadme: boolean;
+  readonly readme?: string;
+}
+
 interface GitHubHttpError extends Error {
   statusCode?: number;
   rateLimitResetAt?: number;
@@ -613,6 +618,139 @@ export class RepositoryQueryService {
     moduleName: string,
   ): Promise<RepositoryModuleEntry | undefined> {
     return this.findReleasedModule(moduleName);
+  }
+
+  /**
+   * Reads the root `README.md` / `readme.md` from a local private module directory.
+   */
+  public static readLocalModuleReadme(dirPath: string): string | undefined {
+    for (const candidate of ["README.md", "readme.md"]) {
+      const fullPath = path.join(dirPath, candidate);
+      if (!fs.existsSync(fullPath)) {
+        continue;
+      }
+      try {
+        if (fs.statSync(fullPath).isFile()) {
+          return fs.readFileSync(fullPath, "utf-8");
+        }
+      } catch {
+        // Ignore unreadable README files.
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * Fetches the root `README.md` (or `readme.md`) of an online module release,
+   * using immutable per-release cache and `raw.githubusercontent.com` (0 REST API quota).
+   */
+  public static async fetchOnlineModuleReadme(
+    moduleName: string,
+    preResolvedEntry?: RepositoryModuleEntry,
+  ): Promise<string | undefined> {
+    const release = preResolvedEntry ?? (await this.findReleasedModule(moduleName, true));
+    if (!release?.releaseTag) {
+      return undefined;
+    }
+
+    const repo = this.GITHUB_REPO;
+    const cached = OnlineModuleCache.readReleaseReadme(repo, release.name, release.releaseTag);
+    if (cached !== undefined) {
+      return cached.found ? cached.content : undefined;
+    }
+
+    for (const candidate of ["README.md", "readme.md"]) {
+      try {
+        const content = await this.downloadRawRepoFile(
+          release.releaseTag,
+          `modules/${release.name}/${candidate}`,
+        );
+        OnlineModuleCache.writeReleaseReadme(repo, release.name, release.releaseTag, content);
+        return content;
+      } catch (err: unknown) {
+        const statusCode = this.getHttpStatusCode(err);
+        if (statusCode === 404) {
+          continue;
+        }
+        return undefined;
+      }
+    }
+
+    // Both `README.md` and `readme.md` returned 404: cache negative result for this immutable tag.
+    OnlineModuleCache.writeReleaseReadme(repo, release.name, release.releaseTag, undefined);
+    return undefined;
+  }
+
+  /**
+   * Lists available local and/or online modules enriched with their root `README.md`
+   * contract content (loaded concurrently and cached immutably per release).
+   */
+  public static async listAvailableModulesWithReadme(options?: {
+    readonly forceRefresh?: boolean;
+    readonly source?: "all" | "local" | "online";
+    readonly includeReadme?: boolean;
+  }): Promise<RepositoryModuleWithReadme[]> {
+    const sourceFilter = options?.source ?? "all";
+    const includeReadme = options?.includeReadme !== false;
+    const results: RepositoryModuleWithReadme[] = [];
+
+    if (sourceFilter !== "online") {
+      const localEntries = this.listLocalPrivateModules();
+      const localBaseDir = includeReadme ? this.getLocalPrivateModulesPath() : "";
+      for (const entry of localEntries) {
+        let readme: string | undefined;
+        if (includeReadme) {
+          const dir = this.findLocalPrivateModuleDir(localBaseDir, entry.name);
+          readme = dir ? this.readLocalModuleReadme(dir) : undefined;
+        }
+        results.push({
+          ...entry,
+          hasReadme: readme !== undefined && readme.trim() !== "",
+          readme,
+        });
+      }
+    }
+
+    if (sourceFilter !== "local") {
+      const onlineEntries = await this.listOnlineModuleEntries(Boolean(options?.forceRefresh));
+      if (!includeReadme || onlineEntries.length === 0) {
+        for (const entry of onlineEntries) {
+          results.push({ ...entry, hasReadme: false });
+        }
+      } else {
+        const enriched: Array<RepositoryModuleWithReadme | undefined> = Array.from(
+          { length: onlineEntries.length },
+          () => undefined,
+        );
+        let nextIndex = 0;
+
+        const worker = async (): Promise<void> => {
+          while (nextIndex < onlineEntries.length) {
+            const idx = nextIndex;
+            nextIndex += 1;
+            const entry = onlineEntries[idx];
+            if (!entry) continue;
+            const readme = await this.fetchOnlineModuleReadme(entry.name, entry);
+            enriched[idx] = {
+              ...entry,
+              hasReadme: readme !== undefined && readme.trim() !== "",
+              readme,
+            };
+          }
+        };
+
+        const workerCount = Math.min(this.MAX_RAW_DOWNLOAD_CONCURRENCY, onlineEntries.length);
+        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+        for (const entry of enriched) {
+          if (entry) {
+            results.push(entry);
+          }
+        }
+      }
+    }
+
+    return results;
   }
 
   /**

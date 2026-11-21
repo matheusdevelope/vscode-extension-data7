@@ -7,6 +7,7 @@ import {
   detectEnumerable,
   lookupSystemByName,
   readConfiguration,
+  resolveSugarOptionsFromConfiguration,
 } from "@data7/core";
 import type { ExternalGenericTemplate, RequestedGenericInstantiation } from "@data7/core";
 
@@ -104,7 +105,6 @@ export class D7PreviewContentProvider implements vscode.TextDocumentContentProvi
     const homonymousGenericTypeNames = genericsEnabled
       ? collectHomonymousTypeSimpleNames(indexer)
       : undefined;
-    const sugarConfig = configuration.sugars;
     const transpileCtx = {
       detectEnumerable: (typeName: string, preferredElementType?: string) =>
         detectEnumerable(
@@ -136,11 +136,8 @@ export class D7PreviewContentProvider implements vscode.TextDocumentContentProvi
         qualifyGenericTypeArgument(typeName, usageFileUri ?? sourceUriStr, indexer),
       usageFileUri: sourceUriStr,
       genericsEnabled,
-      sugarOptions: {
-        enabled: configuration.features.language.sugars && sugarConfig.enabled,
-        enabledSugarIds: sugarConfig.enabledIds,
-        disabledSugarIds: sugarConfig.disabledIds,
-      },
+      rewritePrintToLogger: configuration.features.language.interceptPrint,
+      sugarOptions: resolveSugarOptionsFromConfiguration(configuration),
     };
 
     try {

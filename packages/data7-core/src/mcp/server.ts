@@ -32,6 +32,7 @@ import { registerRealProject } from "./resources/real-project";
 import { registerOfficial } from "./resources/official";
 import { registerGuide } from "./resources/guide";
 import { registerMeta } from "./resources/meta";
+import { registerModulesCatalog } from "./resources/modules";
 import { registerSearchSymbol } from "./tools/search-symbol";
 import { registerDescribeSymbol } from "./tools/describe-symbol";
 import { registerSearchExamples } from "./tools/search-examples";
@@ -44,12 +45,18 @@ import { registerTranspileBas } from "./tools/transpile-bas";
 import { registerLintBas } from "./tools/lint-bas";
 import { registerLintProject } from "./tools/lint-project";
 import { registerSuggestImport } from "./tools/suggest-import";
+import { registerListModules } from "./tools/list-modules";
+import { registerInstallModules } from "./tools/install-modules";
 import { registerModuleSkeleton } from "./prompts/module-skeleton";
 import { registerTEnumPattern } from "./prompts/tenum-pattern";
 import { registerTypedRecordList } from "./prompts/typed-recordlist";
 import { registerArrayListCollection } from "./prompts/array-list-collection";
 import { registerFormSkeleton } from "./prompts/form-skeleton";
-import { createEmptyIndexer, loadWorkspaceIntoIndexer } from "./runtime/workspace-loader";
+import {
+  createEmptyIndexer,
+  loadWorkspaceIntoIndexer,
+  refreshWorkspaceInIndexer,
+} from "./runtime/workspace-loader";
 import { MCP_SERVER_INSTRUCTIONS } from "./instructions";
 import { getServerVersion, setDocsRootOverride } from "./utils/paths";
 import type { WorkspaceSymbolIndexer } from "../analysis/symbol-indexer";
@@ -135,7 +142,7 @@ export function buildServer(options: BuildServerOptions = {}): {
     ? loadWorkspaceIntoIndexer(options.workspacePath).indexer
     : createEmptyIndexer();
 
-  // Resources (10 famílias). Order is purely cosmetic.
+  // Resources (12). Order is purely cosmetic.
   registerLanguageChapters(server);
   registerSystemLibrary(server);
   registerExamples(server);
@@ -144,8 +151,9 @@ export function buildServer(options: BuildServerOptions = {}): {
   registerRealProject(server);
   registerOfficial(server);
   registerGuide(server);
+  registerModulesCatalog(server, { getWorkspacePath: () => options.workspacePath });
 
-  // Tools — lookup + executable + suggest_import + list_controls.
+  // Tools — lookup + executable + suggest_import + list_controls + modules.
   registerSearchSymbol(server);
   registerDescribeSymbol(server);
   registerSearchExamples(server);
@@ -158,6 +166,11 @@ export function buildServer(options: BuildServerOptions = {}): {
   registerLintBas(server, { getIndexer: () => indexer });
   registerLintProject(server);
   registerSuggestImport(server, { getIndexer: () => indexer });
+  registerListModules(server, { getWorkspacePath: () => options.workspacePath });
+  registerInstallModules(server, {
+    getWorkspacePath: () => options.workspacePath,
+    refreshWorkspace: (targetPath) => refreshWorkspaceInIndexer(indexer, targetPath),
+  });
 
   // Prompts (5 templates).
   registerModuleSkeleton(server);
@@ -166,8 +179,8 @@ export function buildServer(options: BuildServerOptions = {}): {
   registerTypedRecordList(server);
   registerFormSkeleton(server);
 
-  const RESOURCE_COUNT = 10;
-  const TOOL_COUNT = 12;
+  const RESOURCE_COUNT = 12;
+  const TOOL_COUNT = 14;
   const PROMPT_COUNT = 5;
   // `registerMeta` last so it can carry the final capability counts.
   registerMeta(server, {

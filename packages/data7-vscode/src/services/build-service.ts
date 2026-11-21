@@ -5,9 +5,11 @@ import * as vscode from "vscode";
 import {
   BuildCache,
   PROJECT_CONFIG_FILENAME,
+  isPrintInterceptionEnabled,
   logger,
   readConfiguration,
   readProjectConfig,
+  resolveSugarOptionsFromConfiguration,
 } from "@data7/core";
 import type {
   BuildProjectOptions,
@@ -95,7 +97,7 @@ export class BuildService {
 
           const result = this._ensureProjectBuilt(project.workspaceDir, project.projectFilePath, {
             openEditorPaths: this.collectOpenEditorPaths(),
-            ...this.stackTraceBuildOptions("generated"),
+            ...this.languageBuildOptions("generated"),
           });
           vscode.window.showInformationMessage(
             result.skipped
@@ -171,7 +173,10 @@ export class BuildService {
     }
     runOptions = { ...runOptions, connectionId };
 
-    const vscodeLoggerFilePath = this.prepareVSCodeLoggerFile(project.workspaceDir);
+    const interceptLogs = isPrintInterceptionEnabled(readConfiguration());
+    const vscodeLoggerFilePath = interceptLogs
+      ? this.prepareVSCodeLoggerFile(project.workspaceDir)
+      : undefined;
     const runProjectFilePath = this.getRunProjectFilePath(
       project.workspaceDir,
       project.projectFilePath,
@@ -189,9 +194,9 @@ export class BuildService {
         return;
       }
       this._ensureProjectBuilt(project.workspaceDir, runProjectFilePath, {
-        vscodeLoggerFilePath,
+        ...(vscodeLoggerFilePath ? { vscodeLoggerFilePath } : {}),
         openEditorPaths: this.collectOpenEditorPaths(),
-        ...this.stackTraceBuildOptions("source"),
+        ...this.languageBuildOptions("source"),
       });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
@@ -200,7 +205,9 @@ export class BuildService {
       return;
     }
 
-    this.startVSCodeLoggerMirror(vscodeLoggerFilePath);
+    if (vscodeLoggerFilePath) {
+      this.startVSCodeLoggerMirror(vscodeLoggerFilePath);
+    }
     await this.runProjectFileDirectly(runProjectFilePath, runOptions);
   }
 
@@ -319,7 +326,7 @@ export class BuildService {
       await DependencyService.syncProjectData7Modules(project.workspaceDir, dependencies);
       if (
         this._getFreshProjectBuild(project.workspaceDir, project.projectFilePath, {
-          ...this.stackTraceBuildOptions("generated"),
+          ...this.languageBuildOptions("generated"),
         })
       ) {
         await this.openInDevStudioDirectly(project.projectFilePath);
@@ -327,7 +334,7 @@ export class BuildService {
       }
       this._ensureProjectBuilt(project.workspaceDir, project.projectFilePath, {
         openEditorPaths: this.collectOpenEditorPaths(),
-        ...this.stackTraceBuildOptions("generated"),
+        ...this.languageBuildOptions("generated"),
       });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
@@ -440,12 +447,23 @@ export class BuildService {
     return path.join(workspaceDir, ".data7", "run", `${projectName}.run.7Proj`);
   }
 
-  private static stackTraceBuildOptions(
+  private static languageBuildOptions(
     locationMode: StackTraceLocationMode,
-  ): Pick<BuildProjectOptions, "stackTraceEnabled" | "stackTraceLocationMode"> {
+  ): Pick<
+    BuildProjectOptions,
+    | "genericsEnabled"
+    | "sugarOptions"
+    | "stackTraceEnabled"
+    | "stackTraceLocationMode"
+    | "interceptPrintEnabled"
+  > {
+    const configuration = readConfiguration();
     return {
-      stackTraceEnabled: readConfiguration().features.language.stackTrace,
+      genericsEnabled: configuration.features.language.generics,
+      sugarOptions: resolveSugarOptionsFromConfiguration(configuration),
+      stackTraceEnabled: configuration.features.language.stackTrace,
       stackTraceLocationMode: locationMode,
+      interceptPrintEnabled: configuration.features.language.interceptPrint,
     };
   }
 

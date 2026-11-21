@@ -479,4 +479,47 @@ describe("RepositoryQueryService", () => {
     const releaseRequests = requests.filter((r) => r.path.includes("/releases?"));
     assert.equal(releaseRequests[2]?.headers["if-none-match"], '"etag-updated"');
   });
+
+  test("fetches online module README via raw.githubusercontent.com with positive and 404 negative cache", async () => {
+    mock.method(GitHubAuth, "getStoredToken", () => "valid-token");
+
+    const requests: RecordedHttpsRequest[] = [];
+    installHttpsGetMock((req) => {
+      if (req.hostname === "api.github.com" && req.path.includes("/releases?")) {
+        return {
+          statusCode: 200,
+          body: JSON.stringify([
+            { tag_name: "mod_with_readme-v1.0.0", draft: false },
+            { tag_name: "mod_no_readme-v1.0.0", draft: false },
+          ]),
+        };
+      }
+      if (
+        req.hostname === "raw.githubusercontent.com" &&
+        req.path.endsWith("/modules/mod_with_readme/README.md")
+      ) {
+        return { statusCode: 200, body: "# mod_with_readme\nExtra helpers." };
+      }
+      return { statusCode: 404, body: "Not found" };
+    }, requests);
+
+    const list = await RepositoryQueryService.listAvailableModulesWithReadme({
+      source: "online",
+      forceRefresh: true,
+    });
+    const withReadme = list.find((m) => m.name === "mod_with_readme");
+    const withoutReadme = list.find((m) => m.name === "mod_no_readme");
+    assert.equal(withReadme?.hasReadme, true);
+    assert.match(withReadme?.readme ?? "", /Extra helpers/);
+    assert.equal(withoutReadme?.hasReadme, false);
+    assert.equal(withoutReadme?.readme, undefined);
+
+    // Second call uses cached positive & negative `_readme.json` without new HTTP requests.
+    const requestCountBefore = requests.length;
+    const cachedWith = await RepositoryQueryService.fetchOnlineModuleReadme("mod_with_readme");
+    const cachedWithout = await RepositoryQueryService.fetchOnlineModuleReadme("mod_no_readme");
+    assert.match(cachedWith ?? "", /Extra helpers/);
+    assert.equal(cachedWithout, undefined);
+    assert.equal(requests.length, requestCountBefore);
+  });
 });

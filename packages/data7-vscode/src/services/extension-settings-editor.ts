@@ -167,6 +167,7 @@ export class ExtensionSettingsEditor {
       <label><input type="checkbox" id="features.language.generics" /> Generics</label>
       <label><input type="checkbox" id="features.language.sugars" /> Açúcares sintáticos</label>
       <label><input type="checkbox" id="features.language.stackTrace" /> StackTrace (instrumentação de métodos)</label>
+      <label><input type="checkbox" id="features.language.interceptPrint" /> Interceptar Print (redirecionar Print para mod_logger)</label>
       <label><input type="checkbox" id="features.diagnostics.enabled" /> Linter ao editar</label>
       <label><input type="checkbox" id="features.diagnostics.lintWorkspaceOnStartup" /> Linter completo ao abrir IDE</label>
       <label><input type="checkbox" id="features.workspace.detectProjectFiles" /> Detectar .7Proj ao abrir pasta</label>
@@ -219,6 +220,7 @@ export class ExtensionSettingsEditor {
       setChecked('features.language.generics', settings.features?.language?.generics);
       setChecked('features.language.sugars', settings.features?.language?.sugars);
       setChecked('features.language.stackTrace', settings.features?.language?.stackTrace);
+      setChecked('features.language.interceptPrint', settings.features?.language?.interceptPrint);
       setChecked('features.diagnostics.enabled', settings.features?.diagnostics?.enabled);
       setChecked('features.diagnostics.lintWorkspaceOnStartup', settings.features?.diagnostics?.lintWorkspaceOnStartup);
       setChecked('features.workspace.detectProjectFiles', settings.features?.workspace?.detectProjectFiles);
@@ -255,6 +257,7 @@ export class ExtensionSettingsEditor {
             generics: getChecked('features.language.generics'),
             sugars: getChecked('features.language.sugars'),
             stackTrace: getChecked('features.language.stackTrace'),
+            interceptPrint: getChecked('features.language.interceptPrint'),
           },
           diagnostics: {
             enabled: getChecked('features.diagnostics.enabled'),

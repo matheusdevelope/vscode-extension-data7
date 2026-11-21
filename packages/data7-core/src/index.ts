@@ -48,6 +48,7 @@ export * from "./platform/vscode-api";
 
 // project
 export * from "./project/builder";
+export * from "./project/sugars";
 export * from "./project/decompiler";
 export * from "./project/transpiler";
 export * from "./project/transpiler-orchestrator";

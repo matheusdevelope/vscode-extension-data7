@@ -1569,4 +1569,75 @@ describe("Builder + Decompiler round-trip", () => {
       );
     });
   });
+
+  test("preserves global Print calls untouched when interceptPrintEnabled is false", async () => {
+    await withTempDir(async (tmp) => {
+      const { destXml } = seedProject(tmp);
+      fs.writeFileSync(
+        path.join(tmp, "src", "Principal.bas"),
+        [
+          "Namespace mod_principal",
+          "  Class TPrincipalClass",
+          "    Sub Main()",
+          '      Dim label As String = True ? "ok" : "fail"',
+          '      Print("direct output")',
+          "    End Sub",
+          "  End Class",
+          "End Namespace",
+        ].join("\n"),
+        "utf-8",
+      );
+
+      Builder.buildProject(tmp, destXml, undefined, { interceptPrintEnabled: false });
+      const xml = fs.readFileSync(destXml, "utf-8");
+      assert.doesNotMatch(xml, /mod_logger\.Print/i);
+      assert.match(xml, /Print\(&quot;direct output&quot;\)/);
+      // Other sugars still run normally when only Print interception is disabled
+      assert.doesNotMatch(xml, /True \? &quot;ok&quot; : &quot;fail&quot;/);
+    });
+  });
+
+  test("skips ConfigureVSCode injection on F5 when interceptPrintEnabled is false so unused mod_logger stays pruned", async () => {
+    await withTempDir(async (tmp) => {
+      const { destXml } = seedProject(tmp);
+      const loggerDir = path.join(tmp, "data7_modules", "core_modules");
+      fs.mkdirSync(loggerDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(loggerDir, "mod_logger.bas"),
+        [
+          "Namespace mod_logger",
+          "  Public Sub ConfigureVSCode(filePath As String)",
+          "  End Sub",
+          "  Public Sub Printe(msg As String)",
+          "  End Sub",
+          "End Namespace",
+        ].join("\n"),
+        "utf-8",
+      );
+      fs.writeFileSync(
+        path.join(tmp, "src", "Principal.bas"),
+        [
+          "Namespace mod_principal",
+          "  Class TPrincipalClass",
+          "    Sub Main()",
+          '      Print("raw console")',
+          "    End Sub",
+          "  End Class",
+          "End Namespace",
+        ].join("\n"),
+        "utf-8",
+      );
+
+      Builder.buildProject(tmp, destXml, undefined, {
+        vscodeLoggerFilePath: path.join(tmp, ".data7", "logs", "vscode-executor.log"),
+        interceptPrintEnabled: false,
+        optimizationOverride: { prune: { enabled: true } },
+      });
+
+      const xml = fs.readFileSync(destXml, "utf-8");
+      assert.doesNotMatch(xml, /mod_logger\.ConfigureVSCode/i);
+      assert.doesNotMatch(xml, /<mod_logger>/i);
+      assert.match(xml, /Print\(&quot;raw console&quot;\)/);
+    });
+  });
 });

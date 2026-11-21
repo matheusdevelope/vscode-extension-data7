@@ -8,6 +8,8 @@ import {
   MissingModuleReadmeError,
   MODULE_README_PROMPT,
   ModuleOrchestrator,
+  readConfiguration,
+  resolveSugarOptionsFromConfiguration,
   type ModuleOperationResult,
 } from "@data7/core";
 import * as path from "path";
@@ -46,7 +48,13 @@ export class DependencyService {
 
     try {
       await this.syncProjectData7Modules(project.workspaceDir);
-      Builder.buildProject(project.workspaceDir, project.projectFilePath);
+      const configuration = readConfiguration();
+      Builder.buildProject(project.workspaceDir, project.projectFilePath, undefined, {
+        genericsEnabled: configuration.features.language.generics,
+        sugarOptions: resolveSugarOptionsFromConfiguration(configuration),
+        stackTraceEnabled: configuration.features.language.stackTrace,
+        interceptPrintEnabled: configuration.features.language.interceptPrint,
+      });
       DiagnosticService.refreshAllActive();
     } catch (err) {
       logger.error("Falha ao atualizar projeto.", err);

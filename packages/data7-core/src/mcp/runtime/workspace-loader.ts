@@ -68,7 +68,21 @@ export function loadWorkspaceIntoIndexer(
   options: LoadOptions = {},
 ): WorkspaceLoadResult {
   const indexer = WorkspaceSymbolIndexer.createDetached();
-  if (!fs.existsSync(workspacePath)) return { indexer, filesIndexed: 0 };
+  const filesIndexed = refreshWorkspaceInIndexer(indexer, workspacePath, options);
+  return { indexer, filesIndexed };
+}
+
+/**
+ * Indexes (or refreshes) every `.bas` / `.d7b` file under `workspacePath`
+ * into an existing `WorkspaceSymbolIndexer` instance (e.g. after installing
+ * new dependencies into `data7_modules/`).
+ */
+export function refreshWorkspaceInIndexer(
+  indexer: WorkspaceSymbolIndexer,
+  workspacePath: string,
+  options: LoadOptions = {},
+): number {
+  if (!fs.existsSync(workspacePath)) return 0;
 
   const cap = options.maxFiles ?? 10000;
   let count = 0;
@@ -84,7 +98,7 @@ export function loadWorkspaceIntoIndexer(
     indexer.updateFileContent(uri, content);
     count++;
   }
-  return { indexer, filesIndexed: count };
+  return count;
 }
 
 /**

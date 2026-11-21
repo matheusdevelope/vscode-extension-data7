@@ -14,9 +14,11 @@ import * as path from "path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import {
+  MCP_AGENTS_MD_PERSISTENCE_GUIDANCE,
   MCP_ARCHITECTURE_GUIDANCE,
   MCP_LANGUAGE_SCOPE_GUIDANCE,
   MCP_MODULES_GUIDANCE,
+  MCP_RUNTIME_PITFALLS_GUIDANCE,
 } from "../instructions";
 import { getDocsRoot } from "../utils/paths";
 
@@ -26,9 +28,13 @@ const PREAMBLE = `# Guia rápido para agentes — preferências de linguagem
 
 > Leia esta seção **antes** de gerar código novo. Requer \`data7.features.language.sugars\` e \`data7.features.language.generics\` habilitados.
 
+${MCP_AGENTS_MD_PERSISTENCE_GUIDANCE}
+
 ${MCP_MODULES_GUIDANCE}
 
 ${MCP_LANGUAGE_SCOPE_GUIDANCE}
+
+${MCP_RUNTIME_PITFALLS_GUIDANCE}
 
 ${MCP_ARCHITECTURE_GUIDANCE}
 

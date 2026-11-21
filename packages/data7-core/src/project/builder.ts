@@ -25,8 +25,11 @@ import {
 } from "./transpiler";
 import type { StackTraceLocationMode } from "./transpiler-types";
 import {
+  LOGGER_PRINT_SUGAR_ID,
+  STACK_TRACE_SUGAR_ID,
   SugarEngine,
   SugarRegistry,
+  sugarOptionsWithPrintInterception,
   sugarOptionsWithStackTrace,
   type SugarEngineOptions,
 } from "./sugar-registry";
@@ -258,6 +261,8 @@ export interface BuildProjectOptions {
   readonly stackTraceEnabled?: boolean;
   /** F5 uses `source`; final build / DevStudio use `generated`. */
   readonly stackTraceLocationMode?: StackTraceLocationMode;
+  /** Host switch for rewriting global `Print(...)` calls to `mod_logger`. Default true when omitted. */
+  readonly interceptPrintEnabled?: boolean;
   readonly optimizationOptions?: BuildOptimizationOptions;
   readonly optimizationOverride?: BuildOptimizationOverride;
   readonly isExcluded?: (filePath: string) => boolean;
@@ -595,6 +600,7 @@ export class Builder {
       homonymousGenericTypeNames,
       genericsEnabled,
       sugarOptions: options.sugarOptions,
+      rewritePrintToLogger: options.interceptPrintEnabled !== false,
       stackTrace: options.stackTraceLocationMode
         ? {
             locationMode: options.stackTraceLocationMode,
@@ -619,10 +625,10 @@ export class Builder {
   ): readonly string[] {
     const engine = new SugarEngine(sugarOptions);
     const namespaces: string[] = [];
-    if (engine.isEnabled("logger-print")) {
+    if (engine.isEnabled(LOGGER_PRINT_SUGAR_ID) || engine.isEnabled(STACK_TRACE_SUGAR_ID)) {
       namespaces.push("mod_logger");
     }
-    if (engine.isEnabled("stack-trace")) {
+    if (engine.isEnabled(STACK_TRACE_SUGAR_ID)) {
       namespaces.push("StackTrace");
     }
     return namespaces;
@@ -1066,6 +1072,7 @@ export class Builder {
     return sha1(
       stableJson({
         genericsEnabled: ctx.genericsEnabled !== false,
+        rewritePrintToLogger: ctx.rewritePrintToLogger !== false,
         sugarOptions: ctx.sugarOptions,
         externalGenericTemplates: [...(ctx.externalGenericTemplates ?? [])].sort((a, b) =>
           a.name.localeCompare(b.name),
@@ -1204,9 +1211,13 @@ export class Builder {
     }
 
     const stackTraceOn = projectConfig.stackTraceEnabled && (options.stackTraceEnabled ?? true);
+    const interceptPrintOn = options.interceptPrintEnabled ?? true;
     const stackTraceLocationMode =
       options.stackTraceLocationMode ?? (options.vscodeLoggerFilePath ? "source" : "generated");
-    const sugarOptions = sugarOptionsWithStackTrace(options.sugarOptions, stackTraceOn);
+    const sugarOptions = sugarOptionsWithPrintInterception(
+      sugarOptionsWithStackTrace(options.sugarOptions, stackTraceOn),
+      interceptPrintOn,
+    );
     let optimizationOptions =
       options.optimizationOptions ??
       resolveBuildOptimizationOptions(metadata, options.optimizationOverride);
@@ -1509,9 +1520,11 @@ export class Builder {
       withStackTraceFile(transpileCtx, mainCodePath, "Principal", true),
       transpileCacheContextHash,
     );
+    const loggerRuntimeEnabled =
+      interceptPrintOn && new SugarEngine(sugarOptions).isEnabled(LOGGER_PRINT_SUGAR_ID);
     const loggerInject = this.injectRuntimeLoggerConfig(
       mainTranspiledRaw.code,
-      options.vscodeLoggerFilePath,
+      loggerRuntimeEnabled ? options.vscodeLoggerFilePath : undefined,
     );
     const mainTranspiled: TranspileResult = {
       ...mainTranspiledRaw,

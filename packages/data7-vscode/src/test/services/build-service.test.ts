@@ -474,4 +474,131 @@ describe("BuildService.run build output", () => {
       assert.match(errorMessage, /Execução cancelada.*1 erro/);
     });
   });
+
+  test("forwards sugars.disabledIds and features.language.interceptPrint to BuildService.build and BuildService.run", async () => {
+    await withTempDir(async (tmp) => {
+      const projectFilePath = path.join(tmp, "Project.7Proj");
+      fs.writeFileSync(
+        path.join(tmp, "data7.json"),
+        JSON.stringify({
+          opcoes: {
+            identificacaoBancoDados: "project-db",
+            codEmpresa: 1,
+            codFilial: 1,
+            nomeUsuario: "Administrador",
+          },
+          dependencies: {},
+        }),
+        "utf-8",
+      );
+
+      ProjectService.getActiveProject = () => ({ workspaceDir: tmp, projectFilePath });
+      ProjectService.ensureExecutorPath = async () => path.join(tmp, "Executor.exe");
+      WorkspaceTrustService.ensureTrusted = () => true;
+      DependencyService.syncProjectData7Modules = async () => [];
+      DiagnosticService.lintWorkspaceForRun = async () => ({
+        errorCount: 0,
+        warningCount: 0,
+        infoCount: 0,
+        fileCount: 1,
+      });
+      vscode.workspace.getConfiguration = (() => ({
+        get: (key: string): unknown => {
+          if (key === "features") {
+            return {
+              language: { generics: true, sugars: true, stackTrace: true, interceptPrint: false },
+            };
+          }
+          if (key === "sugars") {
+            return { enabled: true, enabledIds: [], disabledIds: ["ternary"] };
+          }
+          if (key === "userName") return "Administrador";
+          return undefined;
+        },
+        update: async (): Promise<void> => undefined,
+      })) as unknown as typeof vscode.workspace.getConfiguration;
+
+      const capturedOptions: Array<Parameters<typeof BuildService._ensureProjectBuilt>[2]> = [];
+      BuildService._ensureProjectBuilt = (_ws, output, options): EnsureProjectBuiltResult => {
+        capturedOptions.push(options);
+        return { outputFilePath: output, skipped: false, snapshotHash: "test" };
+      };
+      BuildService.runProjectFileDirectly = async () => undefined;
+
+      await BuildService.build();
+      await BuildService.run();
+      fs.unwatchFile(path.join(tmp, ".data7", "logs", "vscode-executor.log"));
+
+      assert.equal(capturedOptions.length, 2);
+      for (const opts of capturedOptions) {
+        assert.equal(opts?.interceptPrintEnabled, false);
+        assert.ok(opts?.sugarOptions?.disabledSugarIds?.includes("ternary"));
+        assert.ok(opts?.sugarOptions?.disabledSugarIds?.includes("logger-print"));
+      }
+    });
+  });
+
+  test("forwards sugars.disabledIds and features.language.interceptPrint to BuildService.build and BuildService.run", async () => {
+    await withTempDir(async (tmp) => {
+      const projectFilePath = path.join(tmp, "Project.7Proj");
+      fs.writeFileSync(
+        path.join(tmp, "data7.json"),
+        JSON.stringify({
+          opcoes: {
+            identificacaoBancoDados: "project-db",
+            codEmpresa: 1,
+            codFilial: 1,
+            nomeUsuario: "Administrador",
+          },
+          dependencies: {},
+        }),
+        "utf-8",
+      );
+
+      ProjectService.getActiveProject = () => ({ workspaceDir: tmp, projectFilePath });
+      ProjectService.ensureExecutorPath = async () => path.join(tmp, "Executor.exe");
+      WorkspaceTrustService.ensureTrusted = () => true;
+      DependencyService.syncProjectData7Modules = async () => [];
+      DiagnosticService.lintWorkspaceForRun = async () => ({
+        errorCount: 0,
+        warningCount: 0,
+        infoCount: 0,
+        fileCount: 1,
+      });
+      vscode.workspace.getConfiguration = (() => ({
+        get: (key: string): unknown => {
+          if (key === "features") {
+            return {
+              language: { generics: true, sugars: true, stackTrace: true, interceptPrint: false },
+            };
+          }
+          if (key === "sugars") {
+            return { enabled: true, enabledIds: [], disabledIds: ["ternary"] };
+          }
+          if (key === "userName") return "Administrador";
+          return undefined;
+        },
+        update: async (): Promise<void> => undefined,
+      })) as unknown as typeof vscode.workspace.getConfiguration;
+
+      const capturedOptions: Array<Parameters<typeof BuildService._ensureProjectBuilt>[2]> = [];
+      BuildService._ensureProjectBuilt = (_ws, output, options): EnsureProjectBuiltResult => {
+        capturedOptions.push(options);
+        return { outputFilePath: output, skipped: false, snapshotHash: "test" };
+      };
+      BuildService.runProjectFileDirectly = async () => undefined;
+
+      await BuildService.build();
+      await BuildService.run();
+      fs.unwatchFile(path.join(tmp, ".data7", "logs", "vscode-executor.log"));
+
+      assert.equal(capturedOptions.length, 2);
+      for (const opts of capturedOptions) {
+        assert.equal(opts?.interceptPrintEnabled, false);
+        assert.ok(opts?.sugarOptions?.disabledSugarIds?.includes("ternary"));
+        assert.ok(opts?.sugarOptions?.disabledSugarIds?.includes("logger-print"));
+      }
+      assert.equal(capturedOptions[1]?.vscodeLoggerFilePath, undefined);
+    });
+  });
 });
