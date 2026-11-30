@@ -149,7 +149,7 @@ export class DiagnosticService {
         const doc = vscode.workspace.textDocuments.find(
           (d) => d.uri.toString().toLowerCase() === uriStr.toLowerCase(),
         );
-        if (doc) {
+        if (doc && this.isLiveDiagnosticDocument(doc)) {
           this.refreshDiagnosticsNow(doc, true);
         }
       }),
@@ -181,7 +181,9 @@ export class DiagnosticService {
       // unknown-type. Queue every path — including save — until the cold index
       // completes (REFACTOR-ANALYSIS-ENGINE.md §7).
       if (!this.workspaceIndexReady) {
-        this.pendingOpenDocuments.add(doc.uri.toString().toLowerCase());
+        if (this.isLiveDiagnosticDocument(doc)) {
+          this.pendingOpenDocuments.add(doc.uri.toString().toLowerCase());
+        }
         return;
       }
 
@@ -238,7 +240,7 @@ export class DiagnosticService {
     vscode.workspace.onDidCloseTextDocument(
       (doc) => {
         // Workspace file diagnostics must remain visible even after the file is closed
-        if (!vscode.workspace.getWorkspaceFolder(doc.uri)) {
+        if (doc.uri.scheme !== "file" || !vscode.workspace.getWorkspaceFolder(doc.uri)) {
           this.clearDiagnostics(doc.uri);
         }
       },

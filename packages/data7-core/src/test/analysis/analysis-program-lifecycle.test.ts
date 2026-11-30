@@ -137,4 +137,40 @@ describe("AnalysisProgram file lifecycle", () => {
       assert.equal(program.matchesContent("file:///never-seen.bas", text), false);
     });
   });
+
+  test("parsing a git diff virtual document builds a snapshot without polluting WorkspaceSymbolIndexer", () => {
+    withTempDirSync((dir) => {
+      const filePath = path.join(dir, "form_destination.bas");
+      const text = source("form_destination");
+      fs.writeFileSync(filePath, text, "utf-8");
+
+      const realUri = vscode.Uri.file(filePath).toString();
+      const gitUri = vscode.Uri.file(filePath)
+        .with({
+          scheme: "git",
+          query: JSON.stringify({ path: filePath, ref: "~" }),
+        })
+        .toString();
+
+      const program = AnalysisProgram.getInstance();
+      program.open(realUri, text, 1);
+      const gitSnapshot = program.ensureParsed(gitUri, text, 1);
+
+      assert.ok(gitSnapshot.unit, "virtual diff document still gets an in-memory AST snapshot");
+      assert.ok(
+        program.getWorkspaceIndex().getFileSymbols(realUri),
+        "real file remains indexed in WorkspaceSymbolIndexer",
+      );
+      assert.equal(
+        program.getWorkspaceIndex().getFileSymbols(gitUri),
+        undefined,
+        "git diff document must never enter WorkspaceSymbolIndexer",
+      );
+      assert.equal(
+        program.getWorkspaceIndex().getDeclaringFileUris("form_destination").length,
+        1,
+        "only the physical file declares the namespace",
+      );
+    });
+  });
 });

@@ -560,7 +560,12 @@ export class DiagnosticsLinter {
     indexer: WorkspaceSymbolIndexer,
     options?: { readonly isCancelled?: () => boolean },
   ): vscode.Diagnostic[] {
-    if (document.uri.scheme === "data7-preview") {
+    const uriScheme = (
+      document.uri.scheme ||
+      document.uri.toString().split(":", 1)[0] ||
+      ""
+    ).toLowerCase();
+    if (uriScheme !== "file" && uriScheme !== "untitled") {
       return [];
     }
     const tracker = new TimeTracker(

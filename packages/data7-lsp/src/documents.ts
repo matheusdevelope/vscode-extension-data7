@@ -27,9 +27,18 @@ export function syncDocumentDelete(uri: string): void {
 
 export function isBasicSourceUri(uri: string): boolean {
   try {
-    // file:///.../foo.bas or untitled:foo.bas — path-based check is enough.
-    const pathPart = uri.includes("://") ? (uri.split("://")[1] ?? uri) : uri;
-    return isBasicSourcePath(pathPart) || isBasicSourcePath(uri);
+    // Only physical workspace files (`file:`) and unsaved buffers (`untitled:`)
+    // are valid Data7 sources. Virtual VCS/diff schemes (`git:`, `gitlens:`, …)
+    // must be ignored so historical revisions never pollute the workspace index.
+    const lower = uri.toLowerCase();
+    if (!lower.startsWith("file:") && !lower.startsWith("untitled:")) {
+      return false;
+    }
+    const withoutQuery = uri.split(/[?#]/, 1)[0] ?? uri;
+    const pathPart = withoutQuery.includes("://")
+      ? (withoutQuery.split("://")[1] ?? withoutQuery)
+      : withoutQuery;
+    return isBasicSourcePath(pathPart) || isBasicSourcePath(withoutQuery);
   } catch {
     return false;
   }

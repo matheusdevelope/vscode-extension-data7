@@ -19,7 +19,7 @@ import { CheckScheduler } from "./check-scheduler";
 import { buildExpressionTypeMap } from "./expression-type-map";
 import { ReachabilityParseCache } from "./declaration-reachability/parse-cache";
 import { getAnalysisHost, type AnalysisHost } from "./analysis-host";
-import { isBasicSourcePath } from "../infra/constants";
+import { isBasicSourcePath, isWorkspaceFileUri } from "../infra/constants";
 
 const LARGE_FILE_LOC_THRESHOLD = 2500;
 const LARGE_FILE_CHECK_MS_THRESHOLD = 400;
@@ -112,7 +112,9 @@ export class AnalysisProgram {
 
     const cached = this.processor.getOrParse(uri, text, version);
     const symbols = SymbolParser.parseFromAst(uri, text, cached.unit);
-    this.indexer.updateFileContentFromParsed(uri, text, symbols);
+    if (isWorkspaceFileUri(uri)) {
+      this.indexer.updateFileContentFromParsed(uri, text, symbols);
+    }
 
     const snapshot: FileSnapshot = {
       uri,

@@ -3,6 +3,8 @@ import * as vscode from "vscode";
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
 import { WorkspaceSymbolIndexer } from "../../analysis/symbol-indexer";
+import { AnalysisProgram } from "../../analysis/analysis-program";
+import { D7AstContext } from "../../analysis/ast-context";
 import { DiagnosticsLinter } from "../../diagnostics/diagnostics";
 import { DiagnosticCodes, LegacyDiagnosticCodes } from "../../diagnostics/diagnostic-codes";
 import { createMockDoc, registerOpenDocument } from "../_helpers/mock-doc";
@@ -2487,6 +2489,41 @@ End Namespace`;
         DiagnosticCodes.DuplicateDeclaration,
         "Declaração duplicada: o tipo/símbolo 'DupClass'",
       );
+    });
+
+    test("does NOT emit duplicate-declaration when a Git diff virtual document for the same file is opened or inspected", () => {
+      const indexer = WorkspaceSymbolIndexer.getInstance();
+      const realUri =
+        "file:///c%3A/se7e/developer/projects/mod_backup_system/src/forms/form_destination.bas";
+      const gitUri =
+        "git:/c%3A/Se7e/Developer/Projects/mod_backup_system/src/forms/form_destination.bas?%7B%22path%22%3A%22c%3A%5C%5CSe7e%5C%5CDeveloper%5C%5CProjects%5C%5Cmod_backup_system%5C%5Csrc%5C%5Cforms%5C%5Cform_destination.bas%22%2C%22ref%22%3A%22~%22%7D";
+      const code = `Namespace form_destination
+   Class TDestinationForm
+      Sub New()
+         MyBase.New()
+      End Sub
+   End Class
+End Namespace`;
+
+      const realDoc = createMockDoc(realUri, code);
+      const gitDoc = createMockDoc(gitUri, code);
+
+      // Simulate workspace indexing + provider hover/definition on the Git diff pane.
+      indexer.updateFileContent(realUri, code);
+      indexer.updateFileContent(gitUri, code);
+      AnalysisProgram.getInstance().ensureParsed(gitUri, code, 1);
+      const astCtx = new D7AstContext(gitDoc, new vscode.Position(2, 10), indexer);
+      assert.equal(
+        astCtx.getActiveClassSymbol()?.name,
+        "TDestinationForm",
+        "providers on a git diff pane still resolve the active class from the local snapshot",
+      );
+
+      const realDiags = DiagnosticsLinter.runAdvancedDiagnostics(realDoc, indexer);
+      expectNoDiagnostic(realDiags, DiagnosticCodes.DuplicateDeclaration);
+
+      const gitDiags = DiagnosticsLinter.runAdvancedDiagnostics(gitDoc, indexer);
+      assert.equal(gitDiags.length, 0, "virtual git: diff documents must not emit diagnostics");
     });
 
     test("emits error for class name conflicting with imported symbol or global", () => {

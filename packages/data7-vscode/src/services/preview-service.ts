@@ -303,7 +303,7 @@ function getDocumentFileName(doc: vscode.TextDocument): string {
 
 function refreshIndexerFromOpenDocuments(indexer: WorkspaceSymbolIndexer): void {
   for (const doc of vscode.workspace.textDocuments) {
-    if (!isData7SourceDocument(doc)) continue;
+    if (!isData7SourceDocument(doc) || doc.uri.scheme !== "file") continue;
     indexer.updateFileContent(doc.uri.toString(), doc.getText());
   }
 }
@@ -326,8 +326,10 @@ export class PreviewService {
       vscode.workspace.onDidChangeTextDocument((e) => {
         if (!isData7SourceDocument(e.document)) return;
 
-        const indexer = WorkspaceSymbolIndexer.getInstance();
-        indexer.updateFileContent(e.document.uri.toString(), e.document.getText());
+        if (e.document.uri.scheme === "file") {
+          const indexer = WorkspaceSymbolIndexer.getInstance();
+          indexer.updateFileContent(e.document.uri.toString(), e.document.getText());
+        }
         this.triggerPreviewUpdates(e.document.uri);
       }),
     );

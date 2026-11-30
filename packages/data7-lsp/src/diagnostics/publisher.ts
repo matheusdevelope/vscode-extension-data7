@@ -1,6 +1,7 @@
 import { AnalysisProgram, DIAGNOSTIC_SOURCE } from "@data7/core";
 import type { Connection, Diagnostic, DiagnosticSeverity } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import { isBasicSourceUri } from "../documents";
 
 /**
  * Runs a check for `doc` and publishes the result as LSP diagnostics.
@@ -8,6 +9,10 @@ import type { TextDocument } from "vscode-languageserver-textdocument";
  * outdated entries while a newer check is in flight.
  */
 export function publishDocumentDiagnostics(connection: Connection, doc: TextDocument): void {
+  if (!isBasicSourceUri(doc.uri)) {
+    connection.sendDiagnostics({ uri: doc.uri, diagnostics: [] });
+    return;
+  }
   const program = AnalysisProgram.getInstance();
   const result = program.ensureChecked(doc.uri, doc.getText(), doc.version, undefined, "active");
 

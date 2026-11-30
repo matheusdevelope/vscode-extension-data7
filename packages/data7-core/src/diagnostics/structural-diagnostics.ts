@@ -223,7 +223,7 @@ export function validateDuplicateDeclarations(
           other.kind === s.kind &&
           !other.isSyntheticGenericInstantiation &&
           other.containerName?.toLowerCase() === s.containerName?.toLowerCase() &&
-          other.fileUri !== s.fileUri,
+          !indexer.isSameFileUri(other.fileUri, s.fileUri),
       );
     if (otherFileSymbol) {
       createConflictDiag(

@@ -278,7 +278,10 @@ function registerWorkspaceListeners(context: vscode.ExtensionContext): void {
   );
 
   const docChangeListener = vscode.workspace.onDidChangeTextDocument((e) => {
-    if (e.document.languageId === LANGUAGE_IDS.d7basic || isBasicSourcePath(e.document.fileName)) {
+    if (
+      e.document.uri.scheme === "file" &&
+      (e.document.languageId === LANGUAGE_IDS.d7basic || isBasicSourcePath(e.document.fileName))
+    ) {
       scheduleProgramUpdate(e.document);
     }
   });
@@ -292,7 +295,7 @@ function registerWorkspaceListeners(context: vscode.ExtensionContext): void {
       AnalysisProgram.getInstance().closeDocument(doc.uri.toString());
       LanguageProcessor.getInstance().invalidate(doc.uri.toString());
       // Workspace-file diagnostics are preserved by DiagnosticService.onDidCloseTextDocument.
-      if (!vscode.workspace.getWorkspaceFolder(doc.uri)) {
+      if (doc.uri.scheme !== "file" || !vscode.workspace.getWorkspaceFolder(doc.uri)) {
         DiagnosticService.clearDiagnostics(doc.uri);
       }
     }
@@ -300,7 +303,10 @@ function registerWorkspaceListeners(context: vscode.ExtensionContext): void {
   context.subscriptions.push(docChangeListener, docCloseListener);
 
   const docSaveListener = vscode.workspace.onDidSaveTextDocument((doc) => {
-    if (doc.languageId === LANGUAGE_IDS.d7basic || doc.fileName.endsWith(".bas")) {
+    if (
+      doc.uri.scheme === "file" &&
+      (doc.languageId === LANGUAGE_IDS.d7basic || isBasicSourcePath(doc.fileName))
+    ) {
       scheduleDependencyRefreshForFile(doc.fileName);
     }
   });
@@ -359,7 +365,10 @@ function registerWorkspaceListeners(context: vscode.ExtensionContext): void {
   // Apply optional syntax/style automation on save. The legacy format flag is
   // retained as a compatibility fallback for existing workspaces.
   const formatOnSaveListener = vscode.workspace.onWillSaveTextDocument((e) => {
-    if (e.document.languageId !== LANGUAGE_IDS.d7basic && !e.document.fileName.endsWith(".bas")) {
+    if (
+      e.document.uri.scheme !== "file" ||
+      (e.document.languageId !== LANGUAGE_IDS.d7basic && !isBasicSourcePath(e.document.fileName))
+    ) {
       return;
     }
     const saveFeatures = readConfiguration().features.save;

@@ -1,6 +1,5 @@
 import * as vscode from "../platform/vscode-api";
-import type { SymbolInfo } from "./symbol-indexer";
-import type { WorkspaceSymbolIndexer } from "./symbol-indexer";
+import type { FileSymbols, SymbolInfo, WorkspaceSymbolIndexer } from "./symbol-indexer";
 import { TypeResolver } from "./type-resolver";
 import { getOrBuildWithScopeIndex } from "./with-scope-index";
 import type { Token } from "../project/parser";
@@ -63,6 +62,7 @@ export class D7AstContext {
   public readonly tokenAtPosition: Token | undefined;
   public readonly wordRange: vscode.Range | undefined;
 
+  private readonly fileSymbols: FileSymbols;
   private localsCache: AstLocalBinding[] | undefined;
   private genericParamsCache: Map<string, string> | undefined;
 
@@ -79,6 +79,7 @@ export class D7AstContext {
     );
     this.unit = snapshot.unit;
     this.tokens = snapshot.tokens;
+    this.fileSymbols = snapshot.symbols;
     this.tokenAtPosition = this.findTokenAtPosition(position);
     this.wordRange = this.tokenAtPosition ? tokenRange(this.tokenAtPosition) : undefined;
   }
@@ -110,13 +111,13 @@ export class D7AstContext {
   }
 
   public getActiveClassSymbol(): SymbolInfo | undefined {
-    const fileSyms = this.indexer.getFileSymbols(this.document.uri.toString());
-    return TypeResolver.findInnermostClassSymbol(fileSyms?.symbols, this.position.line);
+    const fileSyms = this.indexer.getFileSymbols(this.document.uri.toString()) ?? this.fileSymbols;
+    return TypeResolver.findInnermostClassSymbol(fileSyms.symbols, this.position.line);
   }
 
   public getActiveMethodSymbol(): SymbolInfo | undefined {
-    const fileSyms = this.indexer.getFileSymbols(this.document.uri.toString());
-    return fileSyms?.symbols.find(
+    const fileSyms = this.indexer.getFileSymbols(this.document.uri.toString()) ?? this.fileSymbols;
+    return fileSyms.symbols.find(
       (s) =>
         (s.kind === "method" || s.kind === "declare_sub" || s.kind === "declare_function") &&
         this.position.line >= s.range.startLine &&
@@ -125,8 +126,8 @@ export class D7AstContext {
   }
 
   public getActivePropertySymbol(): SymbolInfo | undefined {
-    const fileSyms = this.indexer.getFileSymbols(this.document.uri.toString());
-    return fileSyms?.symbols.find(
+    const fileSyms = this.indexer.getFileSymbols(this.document.uri.toString()) ?? this.fileSymbols;
+    return fileSyms.symbols.find(
       (s) =>
         (s.kind === "property" || s.kind === "indexed-property") &&
         this.position.line >= s.range.startLine &&

@@ -88,6 +88,7 @@ export class ActivationService {
    * run, open in DevStudio or just view the XML.
    */
   public static async handleProjectDocumentOpen(doc: vscode.TextDocument): Promise<void> {
+    if (doc.uri.scheme !== "file") return;
     if (path.extname(doc.fileName).toLowerCase() !== ".7proj") return;
 
     const fileNormalized = path.normalize(doc.fileName).toLowerCase();

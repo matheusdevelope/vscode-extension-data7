@@ -42,6 +42,18 @@ export function isBasicSourcePath(filePath: string): boolean {
 }
 
 /**
+ * True when `uri` represents a physical workspace file (`file:` scheme) eligible
+ * to own declarations in the project-wide symbol index. Virtual/ephemeral editor
+ * documents (Git diff revisions like `git:`/`gitlens:`, `data7-preview:`,
+ * `untitled:`, etc.) must never enter the workspace index, otherwise their
+ * declarations collide with the real file on disk and emit false
+ * `duplicate-declaration` diagnostics.
+ */
+export function isWorkspaceFileUri(uri: string): boolean {
+  return uri.toLowerCase().startsWith("file:");
+}
+
+/**
  * Command IDs contributed by `package.json#contributes.commands`. Every entry
  * here must have a matching `contributes.commands[*].command` entry and every
  * `registerCommand(...)` call must pull its id from this object.

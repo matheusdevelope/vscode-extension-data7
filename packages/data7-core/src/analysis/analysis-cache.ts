@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import { isWorkspaceFileUri } from "../infra/constants";
 import { logger } from "../infra/logger";
 import { hashContent } from "../utils/content-hash";
 import { getAnalysisHost } from "./analysis-host";
@@ -41,7 +42,7 @@ export class AnalysisCache {
         return result;
       }
       for (const entry of parsed.entries) {
-        if (entry?.fileUri && entry.contentHash) {
+        if (entry?.fileUri && entry.contentHash && isWorkspaceFileUri(entry.fileUri)) {
           result.set(entry.fileUri.toLowerCase(), entry);
         }
       }
@@ -85,12 +86,14 @@ export class AnalysisCache {
       hostFs.mkdirSync(cacheDir, { recursive: true });
       const payload: AnalysisCacheFile = {
         version: CACHE_VERSION,
-        entries: files.map((file) => ({
-          fileUri: file.fileUri,
-          contentHash: hashContent(file.content),
-          imports: [...file.symbols.imports],
-          symbols: file.symbols.symbols,
-        })),
+        entries: files
+          .filter((file) => isWorkspaceFileUri(file.fileUri))
+          .map((file) => ({
+            fileUri: file.fileUri,
+            contentHash: hashContent(file.content),
+            imports: [...file.symbols.imports],
+            symbols: file.symbols.symbols,
+          })),
       };
       hostFs.writeFileSync(this.resolveCachePath(workspaceRoot), JSON.stringify(payload));
     } catch (err) {

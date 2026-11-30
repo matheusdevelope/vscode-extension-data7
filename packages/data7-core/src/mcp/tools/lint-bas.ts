@@ -26,7 +26,7 @@ interface SerialDiagnostic {
 }
 
 interface InlineDoc {
-  uri: { toString(): string; fsPath: string };
+  uri: { scheme: string; toString(): string; fsPath: string };
   languageId: string;
   lineCount: number;
   getText(range?: {
@@ -50,8 +50,10 @@ interface InlineDoc {
 
 function buildInlineDoc(uri: string, text: string): InlineDoc {
   const lines = text.split(/\r?\n/);
+  const scheme = uri.includes(":") ? (uri.split(":", 1)[0] ?? "file") : "file";
   return {
     uri: {
+      scheme,
       toString: () => uri,
       fsPath: uri.replace("file:///", "").replace(/\//g, "\\"),
     },

@@ -497,4 +497,50 @@ End Namespace`;
       assert.ok(!indexer.getSymbolsByName("Options").some((s) => s.kind === "class"));
     });
   });
+
+  describe("virtual / non-file URI isolation", () => {
+    test("ignores git diff, preview and untitled URIs in indexer write paths and validation", () => {
+      const indexer = WorkspaceSymbolIndexer.createDetached();
+      const realUri = fileUriFor(__filename);
+      const gitUri =
+        "git:/c%3A/Se7e/Developer/Projects/mod_backup_system/src/forms/form_destination.bas?%7B%22path%22%3A%22c%3A%5C%5CSe7e%5C%5CDeveloper%5C%5CProjects%5C%5Cmod_backup_system%5C%5Csrc%5C%5Cforms%5C%5Cform_destination.bas%22%2C%22ref%22%3A%22~%22%7D";
+      const code = `Namespace form_destination
+   Class TDestinationForm
+   End Class
+End Namespace`;
+
+      indexer.updateFileContent(realUri, code);
+      indexer.updateFileContent(gitUri, code);
+      indexer.updateFileContent("gitlens://repo/src/forms/form_destination.bas", code);
+      indexer.updateFileContent("data7-preview:///src/forms/form_destination.bas", code);
+      indexer.updateFileContent("untitled:Untitled-1.bas", code);
+      indexer.indexFile(gitUri);
+
+      assert.ok(indexer.getFileSymbols(realUri), "physical file: URI must be indexed");
+      assert.equal(indexer.getFileSymbols(gitUri), undefined, "git: diff URI must not be indexed");
+      assert.equal(
+        indexer.getFileSymbols("gitlens://repo/src/forms/form_destination.bas"),
+        undefined,
+        "gitlens: URI must not be indexed",
+      );
+      assert.equal(
+        indexer.getFileSymbols("data7-preview:///src/forms/form_destination.bas"),
+        undefined,
+        "data7-preview: URI must not be indexed",
+      );
+      assert.equal(
+        indexer.getFileSymbols("untitled:Untitled-1.bas"),
+        undefined,
+        "untitled: URI must not be indexed",
+      );
+      assert.equal(
+        indexer.isFileValid(gitUri),
+        false,
+        "git: URI must not be treated as a valid workspace file even when its fsPath exists",
+      );
+
+      const forms = indexer.getSymbolsByName("TDestinationForm").filter((s) => s.kind === "class");
+      assert.equal(forms.length, 1, "only the physical file should declare TDestinationForm");
+    });
+  });
 });

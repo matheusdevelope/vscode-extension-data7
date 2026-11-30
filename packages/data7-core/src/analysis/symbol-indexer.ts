@@ -1,6 +1,7 @@
 import * as path from "path";
 import * as vscode from "../platform/vscode-api";
 import { logger } from "../infra/logger";
+import { isWorkspaceFileUri } from "../infra/constants";
 import { isExcluded, readConfiguration } from "../infra/configuration";
 import {
   collectGenericsContext,
@@ -1076,6 +1077,9 @@ export class WorkspaceSymbolIndexer {
     this.cache.clear();
     this.fileRevisions.clear();
     for (const entry of snapshot.entries) {
+      if (!isWorkspaceFileUri(entry.fileUri) && !entry.fileUri.startsWith("system://")) {
+        continue;
+      }
       this.cache.set(this.getCacheKey(entry.fileUri), {
         fileUri: entry.fileUri,
         filePath: entry.filePath,
@@ -1109,6 +1113,9 @@ export class WorkspaceSymbolIndexer {
   public isFileValid(fileUri: string): boolean {
     if (fileUri.startsWith("system://")) {
       return true;
+    }
+    if (!isWorkspaceFileUri(fileUri)) {
+      return false;
     }
     if (fileUri.startsWith("file:///synthetic-build-dir/") || fileUri.startsWith("file:///proj/")) {
       return true;
@@ -1166,6 +1173,7 @@ export class WorkspaceSymbolIndexer {
         symbols: FileSymbols;
       }[] = [];
       for (const fileSym of this.cache.values()) {
+        if (!isWorkspaceFileUri(fileSym.fileUri)) continue;
         const fsPath = fileSym.filePath.toLowerCase();
         const root = folderPath.toLowerCase();
         if (fsPath === root || fsPath.startsWith(root + path.sep.toLowerCase())) {
@@ -1198,6 +1206,7 @@ export class WorkspaceSymbolIndexer {
         symbols: FileSymbols;
       }[] = [];
       for (const fileSym of this.cache.values()) {
+        if (!isWorkspaceFileUri(fileSym.fileUri)) continue;
         const fsPath = fileSym.filePath.toLowerCase();
         const root = folderPath.toLowerCase();
         if (fsPath === root || fsPath.startsWith(root + path.sep.toLowerCase())) {
@@ -1350,6 +1359,7 @@ export class WorkspaceSymbolIndexer {
       }
     >,
   ): void {
+    if (!isWorkspaceFileUri(fileUri)) return;
     try {
       const filePath = vscode.Uri.parse(fileUri).fsPath;
       if (isExcluded(filePath)) return;
@@ -1411,6 +1421,7 @@ export class WorkspaceSymbolIndexer {
    * mirroring the warnings already reported by the live linter.
    */
   public updateFileContent(fileUri: string, content: string): void {
+    if (!isWorkspaceFileUri(fileUri)) return;
     try {
       const key = this.getCacheKey(fileUri);
       const oldParsed = this.cache.get(key);
@@ -1453,6 +1464,7 @@ export class WorkspaceSymbolIndexer {
    * Avoids parsing the file again when AST is already constructed.
    */
   public updateFileContentFromParsed(fileUri: string, content: string, parsed: FileSymbols): void {
+    if (!isWorkspaceFileUri(fileUri)) return;
     try {
       const key = this.getCacheKey(fileUri);
       const oldParsed = this.cache.get(key);
