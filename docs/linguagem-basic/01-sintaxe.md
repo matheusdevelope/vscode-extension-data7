@@ -85,6 +85,7 @@ End Namespace
 - O bloco de comentários no topo é o **header** do módulo (vide [Tags semânticas](#tags-semânticas) abaixo).
 - `Imports` lista os namespaces externos que esse arquivo usa. Diretivas duplicadas disparam o diagnóstico [`duplicate-import`](./13-diagnostic-codes.md#duplicate-import).
 - `Namespace nome_do_modulo` agrupa todas as declarações. Convenção: nome igual ao do arquivo (`mod_card_record.bas` → `Namespace mod_card_record`).
+- O nome do namespace segue o charset de identificadores (`[A-Za-z_][A-Za-z0-9_]*`) — **sem pontos**. Pontos só em acesso qualificado (`mod_foo.Bar`) ou em alguns `Imports` da System Library.
 - O fechamento `End Namespace` é obrigatório.
 
 `Principal.bas` é a exceção: símbolos declarados nele são injetados no escopo global e visíveis em todos os arquivos sem necessidade de `Imports`. Vide [08-modulos-e-imports.md](./08-modulos-e-imports.md).
@@ -126,10 +127,13 @@ Tags em comentário do header têm significado para a extensão e para o Builder
 ## Identificadores
 
 - **Case-insensitive**. `me`, `Me`, `ME` são equivalentes. `myList`, `MyList`, `mylist` referenciam a mesma variável.
+- **Nunca use o mesmo nome de um tipo como nome de variável, parâmetro ou campo** (em qualquer capitalização). Como a linguagem é case-insensitive, `Dim field As Field = New Field()` causa erro de colisão com o tipo `Field`, seja ele declarado no arquivo atual, em um `Namespace` importado via `Imports` ou na System Library/escopo global. Use sempre um identificador distinto (ex.: `Dim itemField As Field = New Field()`).
 - Caracteres aceitos: `[A-Za-z_][A-Za-z0-9_]*`.
 - Acentos não são aceitos em identificadores (mas são aceitos em literais string).
+- Declarações `Namespace` usam exatamente esse charset — **nunca** pontos no nome do namespace.
 - Convenções habituais (não são regras da linguagem):
-  - **PascalCase** para classes, structures, namespaces (`CardRecord`, `TPipelineForm`).
+  - **PascalCase** / `mod_snake` para namespaces (`mod_card_record`, não `mod.card.record`).
+  - **PascalCase** para classes, structures (`CardRecord`, `TPipelineForm`).
   - **PascalCase** para métodos e propriedades públicas (`AddParam`, `Count`, `OnGesture`).
   - **`_camelCase`** para campos privados (`_form`, `_inputAdm`).
   - **`p<Algo>`** para parâmetros (`pIndex`, `pValue`, `pName`).
@@ -138,7 +142,7 @@ Tags em comentário do header têm significado para a extensão e para o Builder
 ## Quebra de linha e ponto-e-vírgula
 
 - Cada instrução ocupa **uma linha**. Não há ponto-e-vírgula no fim.
-- Continuação de linha NÃO é suportada (Data7 Basic não tem o `_` do VB6/VB.NET para split de linha longa). Quebre expressões longas usando variáveis intermediárias.
+- Continuação de linha usa `_` no fim da linha fisica. Sem `_`, a instrucao termina ali; cadeias incompletas como `obj.` devem gerar `incomplete-member-access` local e nao podem consumir a proxima linha.
 - Linhas em branco são preservadas como separadores visuais; o linter ignora.
 
 ## Indentação

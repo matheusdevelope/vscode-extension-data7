@@ -19,6 +19,10 @@ Public Nome As String
 ReadOnly Adm As CardAdm
 ```
 
+> **Regras de colisão e escopo de `Dim`**:
+> - **Case-insensitive vs. nomes de tipos**: nunca declare variável, parâmetro ou campo com o mesmo nome de um tipo no escopo (local, importado via `Imports` ou global), mesmo em cases diferentes. Ex.: `Dim field As Field = New Field()` é **inválido**; use `Dim itemField As Field = New Field()`.
+> - **Sem escopo de bloco**: `If`, `For`, `For Each`, `While`, `Select` e `Try` **não** fecham escopo — eles compartilham o escopo do pai (método, classe ou namespace). Declarar `Dim x` em dois blocos `If` ou dois loops `For` dentro do mesmo método causa erro de variável redeclarada; declare `Dim x` uma única vez antes dos blocos ou use nomes distintos.
+
 ## Primitivos
 
 A lista canônica vive em [`src/utils/primitive-types.ts`](../../src/utils/primitive-types.ts). Os primitivos relevantes em código de aplicação:
@@ -29,10 +33,10 @@ A lista canônica vive em [`src/utils/primitive-types.ts`](../../src/utils/primi
 | `Long` | inteiro 64 bits no Data7 (Int64) | `0` | usado em IDs |
 | `Double` | ponto flutuante 64 bits | `0.0` | inclui `Single` (32 bits), `Real` (alias `Double`), `Extended` |
 | `Boolean` | `True` / `False` | `False` | comparações curto-circuito com `And`/`Or` |
-| `String` | string de comprimento variável | `""` | UTF-16 internamente (`UnicodeString`) |
+| `String` | string de comprimento variável | `""` | UTF-16 internamente (`String`) |
 | `Char` | um caractere | `Chr(0)` | raramente usado direto |
 | `Byte` | inteiro 8 bits sem sinal | `0` | |
-| `Variant` | qualquer valor — discriminado em runtime | `NULL` (Empty) | escape hatch para tipagem dinâmica |
+| `Variant` | primitivos e `TDateTime` (objetos como escape hatch) — discriminado em runtime | `Unassigned` | nunca aceita `NULL`; use `Unassigned` para vazio |
 | `Pointer` | endereço bruto | `nil` | uso restrito (`GetMem`, `Move`) |
 
 Outros tipos primitivos aceitos pelo linter (vindos da herança Delphi/VCL) — você pode encontrá-los em assinaturas da System Library mas raramente declara em código de aplicação: `Cardinal`, `Decimal`, `Short`, `ShortString`, `WideChar`, `LongInt`, `HMODULE`, `HRESULT`, `TGUID`, `THandle`, `TVarType`, `TClass`, `PVOID`, `IInterface`.
@@ -62,7 +66,7 @@ Comparações usam `=` e `<>` — **não** existe `Is Nothing` nem `Is Null`.
 
 ```basic
 Dim s As String           ' s = "" por default
-Dim v As Variant          ' v = NULL por default
+Dim v As Variant          ' v = Unassigned por default
 Dim p As TForm            ' p = NULL (objetos não inicializados são NULL)
 ```
 
@@ -82,8 +86,10 @@ Dim v As Variant
 v = 42
 v = "agora string"
 v = pessoa
-v = NULL
+v = Unassigned
 ```
+
+Não atribua nem compare `NULL` com `Variant` (`If v = Null` / `v = Null`) — o linter emite `null-on-variant`. `NULL` é o sentinela de objeto (`If obj = NULL`). O vazio de Variant é `Unassigned`.
 
 A função `VarType(v)` retorna um código `TVarType` identificando o tipo atual. Tipos enumerados (`varNull`, `varEmpty`, `varInteger`, `varString`, etc.) vivem em `System`.
 
@@ -138,7 +144,7 @@ Esses nomes aparecem em assinaturas da System Library. São **aliases** — equi
 | `Real` | `Double` |
 | `Extended` | `Double` de precisão estendida (80 bits no Delphi clássico) |
 | `Single` | `Double` de precisão simples (32 bits) |
-| `UnicodeString` | `String` |
+| `String` | `String` |
 | `ShortString` | string Pascal-style com limite de 255 bytes |
 | `WideChar` | `Char` UTF-16 |
 | `TClass` | metaclasse (referência ao tipo, retornado por `obj.ClassType()`) |

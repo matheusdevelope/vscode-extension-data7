@@ -21,7 +21,7 @@
   "inheritanceChain": [],
   "officialExample": {
     "qualifiedName": "TJSONObject.Has",
-    "signature": "TJSONObject.Has(Const Key As UnicodeString) As Boolean",
+    "signature": "TJSONObject.Has(Const Key As String) As Boolean",
     "description": "Retorna true caso encontre um atributo com o mesmo nome informado no parâmetro.",
     "example": "Dim obj As TJSONObject = New TJSONObject() ..."
   }
@@ -30,39 +30,20 @@
 
 O `officialExample` vem da Base de Conhecimento do ERP (Se7e Sistemas). É a forma canônica de chamar o método.
 
-## 2. "Crie um TEnum para status com Active e Inactive."
+## 2. "Crie um enum rico para status com Active e Inactive."
 
-**Prompt template acionado**: `data7_TEnum_pattern` com `{ enumName: "Status", values: "Active,Inactive" }`.
+**Prompt template acionado**: `data7_TEnum_pattern` com `{ enumName: "Status", values: "Active,Inactive" }` (default `form: "enun"`).
 
-**O que esperar**: o agente recebe a classe `Status` completa com:
+**O que esperar**: o agente recebe o sugar `Enun` e a API materializada — **não** a classe `Inherits TEnum` completa:
 
 ```basic
-Class Status
-   Inherits TEnum
-
-   Private Shared _Initialized As Boolean
-
-   Private Shared Sub Initialize()
-      If _Initialized Then Exit Sub
-      TEnum._AddEnumItem("Status", New Status(0, "Active"))
-      TEnum._AddEnumItem("Status", New Status(1, "Inactive"))
-      _Initialized = True
-   End Sub
-
-   Shared Function Active As Status
-      Active = Load("Active")
-   End Function
-
-   Shared Function Inactive As Status
-      Inactive = Load("Inactive")
-   End Function
-
-   ' três overloads de Load ...
-   ' GetOptions() ...
-End Class
+Enun Status
+   Active = "Active"
+   Inactive = "Inactive"
+End Enun
 ```
 
-O agente apenas copia/edita os identificadores conforme o seu domínio.
+Com guia de uso: `Status.Active`, `.AsString`, `.IsValue(...)`, `Status.Load(...)`, `GetOptions()`. Só use `form: "expanded"` se precisar customizar a classe gerada.
 
 ## 3. "Por que esse arquivo dá `missing-import`?"
 
@@ -88,31 +69,28 @@ O agente apenas copia/edita os identificadores conforme o seu domínio.
 
 O `data` carrega o payload tipado: o agente sabe exatamente que namespace adicionar via `Imports Collections`. Em seguida ele pode chamar `data7_suggest_import` com `typeName: "StringList"` para confirmar a sugestão.
 
-## 4. "Que açúcar uso para iterar sobre uma `StringList`?"
+## 4. "Como crio uma coleção tipada de produtos com Filter e Map?"
 
-**Tool acionado**: `data7_list_sugar`.
+**Tools acionados**: `data7://idioms` → `data7_list_sugar` → `data7_get_canonical_example`.
 
-**O que esperar**: lista de todos os 31 açúcares + exemplo canônico de cada um. Para `for-each`, a entrada inclui:
+**O que esperar**: o preamble de `data7://idioms` orienta a usar `Dim items[] As T` com sugar `array-list` em vez de `StringList` ou subclasse manual `TTList`, e já lista as regras de Namespace/Imports (nome sem pontos, sem self-import, sem ciclos). Em seguida, `data7_list_sugar` lista o sugar `array-list` com exemplos:
 
 ```json
 {
-  "name": "for-each",
-  "demonstratesFirst": "For Each com tipo explícito sobre Collections.StringList",
-  "hasExpected": true,
-  "examplesCount": 8,
+  "name": "array-list",
+  "demonstratesFirst": "array sugar em primitivos — Filter, Map, Some, Every, IndexOf, Reduce",
   "examples": [
-    "sugar/for-each/01-stringlist-explicit-type",
-    "sugar/for-each/02-stringlist-implicit-type",
-    "sugar/for-each/03-nested-loops",
-    "sugar/for-each/04-not-enumerable",
-    "sugar/for-each/05-method-call-operand"
+    "sugar/array-list/01-primitive-filter-map-reduce",
+    "sugar/array-list/02-object-windowing-chains",
+    "sugar/array-list/03-four-stage-chain",
+    "sugar/array-list/04-subclass-filter"
   ]
 }
 ```
 
-O agente carrega `data7://examples/sugar/for-each/01-stringlist-explicit-type` para ver a forma idiomática completa.
+O agente carrega `data7://examples/sugar/array-list/01-primitive-filter-map-reduce` ou invoca o prompt `data7_array_list_collection` com `{ elementTypeName: "Produto" }`.
 
-## 5. "Como faço `For Each` no formato nativo Data7?"
+## 5. "Como faço `For Each` / array-list no formato nativo Data7?"
 
 **Tool acionado**: `data7_transpile_bas` com um snippet sugarado.
 
@@ -120,13 +98,13 @@ O agente carrega `data7://examples/sugar/for-each/01-stringlist-explicit-type` p
 
 ```json
 {
-  "input": "Imports Collections\nDim list As StringList\nFor Each item As String In list\n   ' uses item\nNext",
-  "output": "Imports Collections\nDim list As StringList\nFor __idx0 = 0 To list.Count - 1\n   Dim item As String = list.Strings(__idx0)\n   ' uses item\nNext",
+  "input": "Imports mod_tlist\nDim numeros[] As Integer = [1, 2, 3]\nFor Each n As Integer In numeros\n   ' uses n\nNext",
+  "output": "... expansão nativa com TTList_Integer e loop indexado ...",
   "diagnostics": []
 }
 ```
 
-Os contadores `__idx0`, `__idx1` … evitam colisão com nomes do usuário. Se o tipo não fosse enumerável, o `diagnostics` traria `not-enumerable`.
+Para `StringList` (interop ERP), o mesmo tool expande `For Each item As String In list` para `list.Strings(__idx0)`. Se o tipo não for enumerável, `diagnostics` traz `not-enumerable`.
 
 ## 6. "Crie uma tela de cadastro" / "Quais controles existem para montar a tela?"
 

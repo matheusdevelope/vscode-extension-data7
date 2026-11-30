@@ -1,0 +1,112 @@
+import { SYSTEM_RANGE, SYSTEM_URI } from "../symbol-helpers";
+import type { SystemSymbolInfo } from "../types";
+
+export const symbols: SystemSymbolInfo[] = [
+  {
+    name: "Double",
+    kind: "class",
+    type: "Double",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    inheritsFrom: "TPrimitive",
+    fileUri: SYSTEM_URI,
+    description: "Tipo primitivo de número de ponto flutuante de precisão dupla de 64 bits.",
+  },
+  // {
+  //   name: "ToString",
+  //   kind: "method",
+  //   type: "String",
+  //   isShared: false,
+  //   isPrivate: false,
+  //   parameters: [],
+  //   range: {
+  //     startLine: 0,
+  //     startChar: 0,
+  //     endLine: 0,
+  //     endChar: 0,
+  //   },
+  //   fileUri: SYSTEM_URI,
+  //   containerName: "Double",
+  //   description: "Converte o valor de ponto flutuante para uma string.",
+  // },
+  // {
+  //   name: "Double",
+  //   kind: "class",
+  //   type: "Double",
+  //   isShared: false,
+  //   isPrivate: false,
+  //   range: {
+  //     startLine: 0,
+  //     startChar: 0,
+  //     endLine: 0,
+  //     endChar: 0,
+  //   },
+  //   fileUri: SYSTEM_URI,
+  //   inheritsFrom: "TObject",
+  //   description: "Representa um número de ponto flutuante de precisão dupla (tipo primitivo).",
+  // },
+  // {
+  //   name: "ToString",
+  //   kind: "method",
+  //   type: "String",
+  //   isShared: false,
+  //   isPrivate: false,
+  //   parameters: [
+  //     {
+  //       name: "pFormat",
+  //       type: "String",
+  //       isByRef: false,
+  //       isOptional: true,
+  //     },
+  //   ],
+  //   range: {
+  //     startLine: 0,
+  //     startChar: 0,
+  //     endLine: 0,
+  //     endChar: 0,
+  //   },
+  //   fileUri: SYSTEM_URI,
+  //   containerName: "Double",
+  //   description:
+  //     "Converte o valor Double para sua representação em String usando um formato opcional.",
+  // },
+  {
+    name: "Round",
+    kind: "method",
+    type: "Double",
+    isShared: false,
+    isPrivate: false,
+    parameters: [
+      {
+        name: "pDecimals",
+        type: "Integer",
+        isByRef: false,
+        isOptional: false,
+      },
+    ],
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "Double",
+    description: "Arredonda o valor para o número de casas decimais especificado.",
+  },
+  {
+    name: "RoundTo",
+    kind: "method",
+    type: "Double",
+    isShared: false,
+    isPrivate: false,
+    parameters: [
+      {
+        name: "pExponent",
+        type: "Integer",
+        isByRef: false,
+        isOptional: false,
+      },
+    ],
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "Double",
+    description: "Rounds the value using the requested decimal exponent.",
+  },
+];

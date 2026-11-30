@@ -75,11 +75,13 @@ Mesma raiz da limitação #7. A função decora uma coleção como parâmetro, n
 
 Tipos como `type Result<T, E> = Ok<T> | Err<E>` não têm representação nominal em runtime. Use enum-like (TEnum pattern) + campo `Variant` ou herança polimórfica.
 
-### 10. Sem coleção genérica nativa
+### 10. Sem coleção genérica nativa no ERP
 
-A System Library oferece **apenas** `Collections.StringList` (lista de strings + objetos opcionais). Não há `TList<T>`, `TDictionary<K,V>`, `TQueue<T>`, `TStack<T>` nativos.
+A System Library oferece **apenas** `Collections.StringList` (lista de strings + objetos opcionais) como coleção nativa do runtime. Não há `TList<T>`, `TDictionary<K,V>`, `TQueue<T>`, `TStack<T>` nativos no compilador Data7.
 
-**Workaround atual**: classes tipadas derivando de uma `TTList` base (vide [12-convencoes-idiomaticas.md](./12-convencoes-idiomaticas.md)) ou templates `TList<T>` monomorfizados pelo Builder/preview/MCP (vide [07-generics.md](./07-generics.md)).
+**Extensão (tooling)**: a extensão adiciona `TTList<T>` via `mod_tlist`, generics monomorfizados e o sugar `array-list` (`Dim items[] As T`, literais `[...]`, cadeias `.Filter/.Map/.Reduce`). Vide [12-convencoes-idiomaticas.md § 0](./12-convencoes-idiomaticas.md#0--hierarquia-de-coleções) e [07-generics.md](./07-generics.md).
+
+**Fallback legado**: subclasse manual com CType/delegates — vide [12-convencoes-idiomaticas.md § 2](./12-convencoes-idiomaticas.md#2-padrão-ttlist-tipado).
 
 ### 11. `Enum` nativo é limitado
 
@@ -105,32 +107,40 @@ const x = { nome: "João", idade: 30 };  // TypeScript
 
 Não existe no Data7. Tem que declarar uma `Class` nominal. Workaround `Variant` com pares Nome=Valor em `StringList` é pobre.
 
-### 15. Sem array literal `[...]`
+### 15. Sem array literal `[...]` no runtime nativo — **resolvido pelo sugar `array-list`**
 
-```typescript
-const xs = [1, 2, 3];  // TypeScript
-```
-
-Não existe diretamente. **Workaround atual**:
+O compilador Data7 nativo não aceita `[1, 2, 3]`. Com o sugar `array-list` habilitado (`language.sugars`), use:
 
 ```basic
-Dim xs As New StringList
-xs.Add("1")
-xs.Add("2")
-xs.Add("3")
+Imports mod_tlist
+Dim numeros[] As Integer = [1, 2, 3, 4, 5]
+Dim mais[] As Integer = [0, ...numeros, 6]
 ```
 
-**Workaround futuro**: sugar `From { 1, 2, 3 }` em construtor (vide [10-acucares-atuais.md § B4](./10-acucares-atuais.md#fase-b--inicializacao-e-objeto)).
+Exemplos canônicos: [`docs/example/sugar/array-list/`](../example/sugar/array-list/).
 
-### 16. Sem `Slice`, `Splice`, `Filter`, `Map`, `Reduce` em `StringList`
+**Fallback nativo** (sem sugars): `Dim xs As New StringList` + `Add` manual, ou `Push` em `TTList<T>`.
 
-A `StringList` é uma lista crua sem métodos funcionais. Para coleções tipadas você implementa esses operadores manualmente herdando de uma `TTList` base (vide [06-delegates.md](./06-delegates.md)).
+### 16. Sem API funcional em `StringList` nativa
 
-### 17. Sem subscript operator `lista[i]`
+A `StringList` do ERP continua sendo uma lista crua — **sem** `Filter`, `Map`, `Reduce` nativos.
 
-A sintaxe é sempre **chamada de método**: `lista.Strings(i)`, `lista.Item(0)`.
+Para operações funcionais, prefira `Dim items[] As T` / `TTList<T>` com o sugar `array-list` (vide [10-acucares-atuais.md § C8](./10-acucares-atuais.md#fase-c--coleções-e-generics)).
 
-**Workaround futuro**: default indexer (vide [10-acucares-atuais.md § C5](./10-acucares-atuais.md#fase-c--coletas-e-generics)) — `lista(i)` vira `lista.Item(i)`.
+**Fallback legado**: subclasse manual herdando `TTList` com re-tipagem via CType (vide [06-delegates.md](./06-delegates.md) e [12-convencoes-idiomaticas.md § 2](./12-convencoes-idiomaticas.md#22-fallback-legado-pré-generics)).
+
+### 17. Sem subscript operator `lista[i]` no runtime nativo — **resolvido pelo sugar `array-list`**
+
+Em `StringList` nativa, a sintaxe é **chamada de método**: `lista.Strings(i)`, `lista.Item(0)`.
+
+Com `array-list`, use `lista[i]` em coleções `Dim x[] As T` / `TTList<T>`:
+
+```basic
+Dim valor As Integer = numeros[0]
+numeros[1] = 42
+```
+
+Vide [`array-list/01-primitive-filter-map-reduce`](../example/sugar/array-list/01-primitive-filter-map-reduce.bas).
 
 ### 18. Comportamento ambíguo de `+` com `String` + numérico
 
@@ -162,6 +172,55 @@ End Try
 ```
 
 **Workaround atual de tooling**: sugar `Using x As New T(...) / ... / End Using` expande para `Try/Finally/x.Free()` (vide [10-acucares-atuais.md § B2](./10-acucares-atuais.md#fase-b--inicializacao-e-objeto)).
+
+### 21. Sem escopo de bloco (`If` / `For` compartilham o escopo do pai)
+
+Blocos `If ... End If`, `For ... Next`, `For Each ... Next`, `While ... End While`, `Select ... End Select` e `Try ... End Try` **não** fecham escopo de variável: eles compartilham o escopo do pai (método, classe ou namespace).
+
+```basic
+' ERRADO — variável redeclarada no mesmo método:
+If condicao Then
+   Dim item As String = "A"
+Else
+   Dim item As String = "B"
+End If
+
+' CERTO — declare uma vez antes do bloco (ou use nomes distintos):
+Dim item As String = ""
+If condicao Then
+   item = "A"
+Else
+   item = "B"
+End If
+```
+
+### 22. Case-insensitive: identificadores, colisões e palavras reservadas
+
+Como identificadores são **case-insensitive**, declarar uma variável, parâmetro ou campo com o mesmo nome de qualquer tipo, função, `Enun`/factory ou `Namespace` visível no escopo causa erro de redeclaração ou Access Violation (AV) em runtime:
+
+```basic
+' ERRADO — `field` colide com `Field`; `store` colide com `Store` de `TCertStoreName`:
+Dim field As Field = New Field()
+Dim store As TCertStoreName
+
+' CERTO — use um identificador diferente:
+Dim itemField As Field = New Field()
+```
+
+Além disso, evite nomear métodos ou campos com palavras reservadas do compilador/runtime como `Create` (use `Add`), `Get` (use `Gett`/`Fetch`/`Read`) ou `Type` (use `TypeName`/`Kind`).
+
+### 23. Enuns (`TEnum`) em cache, `Declare` no `Namespace`, `Variant`/COM e literais
+
+- **Enuns (`Enun`/`TEnum`) são singletons em cache:** nunca chame `.Free()` em variável ou campo do tipo `Enun`. Em `Dispose`, apenas atribua `Null` (`me.ApiVersion = Null`).
+- **`Declare Function` (Win32):** `Private Declare Function ...` só é válido diretamente dentro de `Namespace`, nunca dentro de `Class`.
+- **`Variant` e objetos COM:** não use `Assigned(v)` em `Variant` — use `IsEmpty(v)` / `Not IsEmpty(v)` e libere com `v = Unassigned`. Getters COM sem argumentos não levam `()` (`textStream.Read`, não `textStream.Read()`).
+- **Chamada de método em literal:** `"0".ToInt64()` não compila; guarde em variável antes (`Dim zeroText As String = "0"`, depois `zeroText.ToInt64()`).
+
+### 24. `Int64` vs `Long`/`Integer` (32 bits), overloads, `&` e ownership/`Free`
+
+- **`Long` é 32 bits:** não atribua `Integer`/`Long` em `Int64`. `CStr(...)`, `TTObjectPrinter.Prop(...)` e `StrToInt64Def(...)` passam por `Integer`/`Long` 32-bit (risco de overflow; prefira `pValue.ToString()`, `PropStr` e `raw.ToInt64()` em variável `String`).
+- **Overloads com `Integer` antes de `String` e `+` em temporário:** `HttpHeaders.Define` resolve o overload `Integer` se chamado com string (AV). Monte a linha em variável `String` nomeada e use `headers.Load(rangeLine)`. Para concatenar strings, use `&` em variáveis locais, nunca `+` em temporários (`"Content-Range:" + contentRange` causa AV no RTL).
+- **Ownership / `Free`:** nunca chame `.Free()` em objeto cuja posse foi assumida por uma fachada (`pOwnsStore = True`, ex.: após `GoogleAuthService.Load(cfg, store)` e `auth.Free()`, não chame `store.Free()` — evita `Invalid pointer operation` em `MyBase.Free()`).
 
 ## Limitações da System Library
 

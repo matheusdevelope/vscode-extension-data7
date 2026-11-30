@@ -125,16 +125,24 @@ Cada caso novo deve trazer pelo menos o arquivo de "trigger" (cenário que ativa
 
 <!-- BEGIN: auto-generated index — do not edit below by hand -->
 
-## Índice de exemplos (127 arquivos)
+## Índice de exemplos (179 arquivos)
 
 > Gerado automaticamente por `scripts/generate-examples-index.js`. Edite os cabeçalhos dos `.bas` em vez deste bloco.
 
-### sugar (59)
+### sugar (77)
 
 | Caminho | Demonstra | Diagnósticos | Requer |
 |---|---|---|---|
+| [`sugar/array-list/01-primitive-filter-map-reduce.bas`](./sugar/array-list/01-primitive-filter-map-reduce.bas) | array sugar em primitivos — Filter, Map, Some, Every, IndexOf, Reduce com índice (mod_testes_array_primitivo) | `none` | — |
+| [`sugar/array-list/02-object-windowing-chains.bas`](./sugar/array-list/02-object-windowing-chains.bas) | array sugar em objetos — Map homomórfico, First/Last/Slice, Includes, cadeia Filter.Map (mod_testes_array_objetos) | `none` | — |
+| [`sugar/array-list/03-four-stage-chain.bas`](./sugar/array-list/03-four-stage-chain.bas) | cadeia Filter → Map → Map → Reduce com mutação de tipo (mod_exemplo_encadeamento) | `none` | — |
+| [`sugar/array-list/04-subclass-filter.bas`](./sugar/array-list/04-subclass-filter.bas) | Filter em subclasse de TTList retorna o tipo concreto (Principal.bas / Pessoas) | `none` | — |
+| [`sugar/array-list/05-parameter-array-sugar.bas`](./sugar/array-list/05-parameter-array-sugar.bas) | array sugar em parâmetros — pList[] As T materializa TTList_T; pList(i) vira GetItem(i) | `none` | — |
+| [`sugar/array-list/06-function-return-empty-literal.bas`](./sugar/array-list/06-function-return-empty-literal.bas) | Function As TTList<T> com Nome = [] materializa New TTList_T() | `none` | — |
+| [`sugar/array-list/07-declaration-without-init.bas`](./sugar/array-list/07-declaration-without-init.bas) | Dim/campo x[] As T sem = [] não recebe New; só = [] materializa New TTList_T() | `none` | — |
+| [`sugar/array-list/08-subclass-element-members.bas`](./sugar/array-list/08-subclass-element-members.bas) | Take em subclasse de TTList<T> expõe os membros do elemento T, não o parâmetro aberto | `none` | — |
 | [`sugar/auto-new/_expected/01-simple.bas`](./sugar/auto-new/_expected/01-simple.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/auto-new/01-simple | `none` | — |
-| [`sugar/auto-new/01-simple.bas`](./sugar/auto-new/01-simple.bas) | Dim x As New T (sem `()`) expandido para `= New T()` | `none` | — |
+| [`sugar/auto-new/01-simple.bas`](./sugar/auto-new/01-simple.bas) | Dim x As New T (sem `()`) normalizado para `As New T()` | `none` | — |
 | [`sugar/coalesce-assign/_expected/01-simple.bas`](./sugar/coalesce-assign/_expected/01-simple.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/coalesce-assign/01-simple | `none` | — |
 | [`sugar/coalesce-assign/01-simple.bas`](./sugar/coalesce-assign/01-simple.bas) | ??= compound assignment — vira If x = NULL Then x = y | `none` | — |
 | [`sugar/destructure-array/_expected/01-basic.bas`](./sugar/destructure-array/_expected/01-basic.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/destructure-array/01-basic | `none` | — |
@@ -144,7 +152,9 @@ Cada caso novo deve trazer pelo menos o arquivo de "trigger" (cenário que ativa
 | [`sugar/destructure-object/01-basic.bas`](./sugar/destructure-object/01-basic.bas) | Dim { Nome, Idade } = pessoa expandido em Dims individuais | `none` | — |
 | [`sugar/destructure-object/02-rename-default.bas`](./sugar/destructure-object/02-rename-default.bas) | destructuring com rename (As n) e default (= "x") | `none` | — |
 | [`sugar/enum-declarative/_expected/01-basic.bas`](./sugar/enum-declarative/_expected/01-basic.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/enum-declarative/01-basic | `none` | — |
+| [`sugar/enum-declarative/_expected/02-numeric-description.bas`](./sugar/enum-declarative/_expected/02-numeric-description.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/enum-declarative/02-numeric-description | `none` | — |
 | [`sugar/enum-declarative/01-basic.bas`](./sugar/enum-declarative/01-basic.bas) | Enun X / End Enun expandido para Class X Inherits TEnum | `none` | — |
+| [`sugar/enum-declarative/02-numeric-description.bas`](./sugar/enum-declarative/02-numeric-description.bas) | Enun com valor numérico — descrição encapsulada em String ("23") | `none` | — |
 | [`sugar/for-each-range/_expected/01-simple.bas`](./sugar/for-each-range/_expected/01-simple.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/for-each-range/01-simple | `none` | — |
 | [`sugar/for-each-range/_expected/02-variable-end.bas`](./sugar/for-each-range/_expected/02-variable-end.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/for-each-range/02-variable-end | `none` | — |
 | [`sugar/for-each-range/01-simple.bas`](./sugar/for-each-range/01-simple.bas) | For Each i In 0..10 — açúcar para o For clássico com limites numéricos | `none` | — |
@@ -157,6 +167,10 @@ Cada caso novo deve trazer pelo menos o arquivo de "trigger" (cenário que ativa
 | [`sugar/for-each/03-nested-loops.bas`](./sugar/for-each/03-nested-loops.bas) | For Each aninhado — contadores __idx0 e __idx1 não colidem | `none` | — |
 | [`sugar/for-each/04-not-enumerable.bas`](./sugar/for-each/04-not-enumerable.bas) | For Each sobre tipo sem propriedade Count + indexer — emite not-enumerable e Builder mantém a linha intacta | `not-enumerable@12` | — |
 | [`sugar/for-each/05-method-call-operand.bas`](./sugar/for-each/05-method-call-operand.bas) | For Each sobre expressão complexa (chamada de método) — exige materialização em variável local antes | `not-enumerable@10` | — |
+| [`sugar/generics/_expected/01-typesystem-is-type.bas`](./sugar/generics/_expected/01-typesystem-is-type.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/generics/01-typesystem-is-type | `none` | — |
+| [`sugar/generics/_expected/02-typesystem-elseif.bas`](./sugar/generics/_expected/02-typesystem-elseif.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/generics/02-typesystem-elseif | `none` | — |
+| [`sugar/generics/01-typesystem-is-type.bas`](./sugar/generics/01-typesystem-is-type.bas) | TypeSystem.IsType ramifica pelo tipo concreto do genérico, não pela herança — omite CharCase só quando T é exatamente MemoTextBox | `none` | — |
+| [`sugar/generics/02-typesystem-elseif.bas`](./sugar/generics/02-typesystem-elseif.bas) | TypeSystem ElseIf / Else If encadeia verificações; o primeiro ramo verdadeiro vence | `none` | — |
 | [`sugar/interpolation/_expected/01-simple.bas`](./sugar/interpolation/_expected/01-simple.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/interpolation/01-simple | `none` | — |
 | [`sugar/interpolation/_expected/02-multiple-expressions.bas`](./sugar/interpolation/_expected/02-multiple-expressions.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/interpolation/02-multiple-expressions | `none` | — |
 | [`sugar/interpolation/_expected/03-escaped-braces.bas`](./sugar/interpolation/_expected/03-escaped-braces.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/interpolation/03-escaped-braces | `none` | — |
@@ -184,6 +198,10 @@ Cada caso novo deve trazer pelo menos o arquivo de "trigger" (cenário que ativa
 | [`sugar/return-if/01-basic.bas`](./sugar/return-if/01-basic.bas) | Return If cond Then a Else b expandido para If/Then/Return | `none` | — |
 | [`sugar/spread-collection/01-basic.bas`](./sugar/spread-collection/01-basic.bas) | convenção atual de inicialização de StringList por Add manual | `none` | — |
 | [`sugar/spread-object/01-basic.bas`](./sugar/spread-object/01-basic.bas) | convenção atual usando .Assign() para spread em object init | `none` | — |
+| [`sugar/stack-trace/_expected/01-method-push-pop.bas`](./sugar/stack-trace/_expected/01-method-push-pop.bas) | Push no início do método e Pop antes de Return/Exit e no fim | `none` | — |
+| [`sugar/stack-trace/_expected/02-principal-try.bas`](./sugar/stack-trace/_expected/02-principal-try.bas) | Principal.bas encapsula o conteúdo após Imports em Try/Catch/Finally; o Catch relança após Report e Clean | `none` | — |
+| [`sugar/stack-trace/01-method-push-pop.bas`](./sugar/stack-trace/01-method-push-pop.bas) | Push no início do método e Pop antes de Return/Exit e no fim | `none` | — |
+| [`sugar/stack-trace/02-principal-try.bas`](./sugar/stack-trace/02-principal-try.bas) | Principal.bas encapsula o conteúdo após Imports em Try/Catch/Finally; o Catch relança após Report e Clean | `none` | — |
 | [`sugar/ternary/_expected/01-dim-assignment.bas`](./sugar/ternary/_expected/01-dim-assignment.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/ternary/01-dim-assignment | `none` | — |
 | [`sugar/ternary/_expected/02-reassignment.bas`](./sugar/ternary/_expected/02-reassignment.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/ternary/02-reassignment | `none` | — |
 | [`sugar/ternary/_expected/03-member-assignment.bas`](./sugar/ternary/_expected/03-member-assignment.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/ternary/03-member-assignment | `none` | — |
@@ -193,67 +211,99 @@ Cada caso novo deve trazer pelo menos o arquivo de "trigger" (cenário que ativa
 | [`sugar/using/_expected/01-simple.bas`](./sugar/using/_expected/01-simple.bas) | Forma nativa gerada pelo SugarTranspiler para sugar/using/01-simple | `none` | — |
 | [`sugar/using/01-simple.bas`](./sugar/using/01-simple.bas) | Using ... End Using expandido para Try/Finally/x.Free() | `none` | — |
 
-### diagnostics (59)
+### diagnostics (91)
 
 | Caminho | Demonstra | Diagnósticos | Requer |
 |---|---|---|---|
+| [`diagnostics/abstract-instantiation/trigger.bas`](./diagnostics/abstract-instantiation/trigger.bas) | classe MustInherit nao pode ser instanciada diretamente | `abstract-instantiation@12` | — |
+| [`diagnostics/auto-new-non-default-ctor/exception-extra-args.bas`](./diagnostics/auto-new-non-default-ctor/exception-extra-args.bas) | New Exception(msg, inner) — Exception.Create só aceita uma String | `auto-new-non-default-ctor@9` | — |
 | [`diagnostics/auto-new-non-default-ctor/trigger.bas`](./diagnostics/auto-new-non-default-ctor/trigger.bas) | Dim x As New T mas T só tem construtor com args — runtime falha | `auto-new-non-default-ctor@5` | `classe TNeedsArgs sem construtor sem-args` |
 | [`diagnostics/call-parentheses-mismatch/trigger.bas`](./diagnostics/call-parentheses-mismatch/trigger.bas) | missing parentheses for method call with multiple arguments | `call-parentheses-mismatch@12` | `linter implementation for call parentheses validation` |
 | [`diagnostics/chained-global-function-assignment/trigger.bas`](./diagnostics/chained-global-function-assignment/trigger.bas) | assignment from a member chain rooted at a global function | `chained-global-function-assignment@20` | `linter implementation for chained global function assignment detection` |
+| [`diagnostics/chained-instantiation-access/trigger.bas`](./diagnostics/chained-instantiation-access/trigger.bas) | tentativa de encadear acesso a membro diretamente na instanciação (New) | `chained-instantiation-access@16, chained-instantiation-access@17` | — |
+| [`diagnostics/circular-import/trigger.bas`](./diagnostics/circular-import/trigger.bas) | um namespace importando a si mesmo, ou uma referência circular direta/indireta | `circular-import@5` | — |
 | [`diagnostics/class-generic-method-unsupported/trigger.bas`](./diagnostics/class-generic-method-unsupported/trigger.bas) | a generic method declared inside a non-generic class | `class-generic-method-unsupported@9` | `only emitted by the AST monomorphization engine (Fase 6); the live linter does not yet detect generic methods inside classes.` |
-| [`diagnostics/dead-code/trigger.bas`](./diagnostics/dead-code/trigger.bas) | dead code after return | `dead-code@10` | `linter implementation for dead code detection` |
 | [`diagnostics/declaration-parentheses-mismatch/trigger.bas`](./diagnostics/declaration-parentheses-mismatch/trigger.bas) | method declaration missing parentheses | `declaration-parentheses-mismatch@8` | — |
+| [`diagnostics/declare-name-parentheses/trigger.bas`](./diagnostics/declare-name-parentheses/trigger.bas) | Declare name cannot use empty parentheses before Lib/Alias | `declare-name-parentheses@6` | — |
 | [`diagnostics/default-indexer-missing/trigger.bas`](./diagnostics/default-indexer-missing/trigger.bas) | list(i) usado mas o tipo não declara Item(Integer) | `default-indexer-missing@5` | `classe TBag sem Property Item(Integer) no workspace` |
 | [`diagnostics/destructure-context-unsupported/trigger.bas`](./diagnostics/destructure-context-unsupported/trigger.bas) | destructure fora de Dim/parâmetro — não suportado | `destructure-context-unsupported@6` | `emissão futura do linter quando destructure for detectado em contexto não-Dim` |
 | [`diagnostics/destructure-non-array/trigger.bas`](./diagnostics/destructure-non-array/trigger.bas) | destructure array [a, b] aplicado a tipo não indexável | `destructure-non-array@6` | `classe TPessoa sem Item(Integer) no workspace` |
 | [`diagnostics/destructure-too-deep/trigger.bas`](./diagnostics/destructure-too-deep/trigger.bas) | destructure aninhado profundamente — não suportado pelo parser line-based | `destructure-too-deep@6` | `emissão futura do linter quando o parser de destructure detectar aninhamento profundo` |
 | [`diagnostics/destructure-unknown-member/trigger.bas`](./diagnostics/destructure-unknown-member/trigger.bas) | destructure faz referência a membro inexistente | `destructure-unknown-member@6` | `classe TPessoa que NÃO tem campo Endereco no workspace` |
+| [`diagnostics/duplicate-declaration/02-shared-factory-field.bas`](./diagnostics/duplicate-declaration/02-shared-factory-field.bas) | Shared Function colide com campo de instância de mesmo nome (Mask) | `duplicate-declaration@10` | — |
+| [`diagnostics/duplicate-declaration/03-overload-return-mismatch.bas`](./diagnostics/duplicate-declaration/03-overload-return-mismatch.bas) | overload com parâmetros e tipos de retorno distintos é válido (padrão TTList First/Last) | `none` | — |
+| [`diagnostics/duplicate-declaration/04-generic-method-overload.bas`](./diagnostics/duplicate-declaration/04-generic-method-overload.bas) | instance Exists(pWhere) and Shared Exists<T As TTable>(pWhere) are distinct overloads | `none` | — |
 | [`diagnostics/duplicate-declaration/trigger.bas`](./diagnostics/duplicate-declaration/trigger.bas) | declaração de duas variáveis locais com o mesmo nome no mesmo método | `duplicate-declaration@7` | — |
 | [`diagnostics/duplicate-import/trigger.bas`](./diagnostics/duplicate-import/trigger.bas) | o mesmo Imports declarado duas vezes no cabeçalho do arquivo | `duplicate-import@7` | — |
 | [`diagnostics/duplicate-template/trigger.bas`](./diagnostics/duplicate-template/trigger.bas) | two top-level generic declarations share the same name | `duplicate-template@11` | — |
 | [`diagnostics/elseif-whitespace/trigger.bas`](./diagnostics/elseif-whitespace/trigger.bas) | uso de Else If com espaço, rejeitado pelo compilador em favor de ElseIf | `elseif-whitespace@5` | — |
+| [`diagnostics/event-signature-mismatch/delegate-property-copy.bas`](./diagnostics/event-signature-mismatch/delegate-property-copy.bas) | copiar OnChange de um controle para um campo TNotifyEvent não é atribuição de handler (não usar Ambient.OnChange de 3 params) | `none` | — |
 | [`diagnostics/event-signature-mismatch/trigger.bas`](./diagnostics/event-signature-mismatch/trigger.bas) | handler atribuído a OnClick (TNotifyEvent espera 1 parâmetro Sender) mas o handler tem 0 | `event-signature-mismatch@11` | — |
 | [`diagnostics/flat-name-collision/trigger.bas`](./diagnostics/flat-name-collision/trigger.bas) | source type carries `_` so two distinct usages collapse to the same flat name | `flat-name-collision@14` | `emitted by the SugarTranspiler at build-time (Fase 6); the live linter does not yet track flat-name collisions.` |
 | [`diagnostics/function-read-self/trigger.bas`](./diagnostics/function-read-self/trigger.bas) | reading from function name inside its own body | `function-read-self@10` | `linter implementation for function self read detection` |
 | [`diagnostics/generic-arity-mismatch/trigger.bas`](./diagnostics/generic-arity-mismatch/trigger.bas) | TList<T> declares 1 type parameter but usage supplies 2 args | `generic-arity-mismatch@13` | — |
-| [`diagnostics/generic-constraint-violated/trigger.bas`](./diagnostics/generic-constraint-violated/trigger.bas) | constraint Class TList<T As TEnum> violada por Integer | `generic-constraint-violated@10` | `classes TEnum + CardAdm declaradas no workspace` |
+| [`diagnostics/generic-constraint-violated/trigger.bas`](./diagnostics/generic-constraint-violated/trigger.bas) | constraint Class TList<T As TEnum> violada por Integer | `generic-constraint-violated@16` | — |
+| [`diagnostics/incomplete-member-access/trigger.bas`](./diagnostics/incomplete-member-access/trigger.bas) | acesso a membro encerrado no ponto sem nome de membro | `incomplete-member-access@8` | — |
+| [`diagnostics/incomplete-property-body/trigger.bas`](./diagnostics/incomplete-property-body/trigger.bas) | Property declarada sem bloco Get/Set e End Property | `incomplete-property-body@7` | — |
 | [`diagnostics/inline-if-then/trigger.bas`](./diagnostics/inline-if-then/trigger.bas) | a sintaxe If Then inline não é recomendada | `inline-if-then@7` | — |
+| [`diagnostics/instance-member-access-on-type/02-inherited-shared-generic.bas`](./diagnostics/instance-member-access-on-type/02-inherited-shared-generic.bas) | Shared generic method of the base class is callable on the derived type name | `none` | — |
 | [`diagnostics/instance-member-access-on-type/trigger.bas`](./diagnostics/instance-member-access-on-type/trigger.bas) | access to an instance member statically on the type | `instance-member-access-on-type@20` | `o código diagnóstico existe, mas o linter live atual resolve identificadores de classe como tipos antes de marcar acesso estático; pendente wiring do checker` |
 | [`diagnostics/instantiation-limit-exceeded/trigger.bas`](./diagnostics/instantiation-limit-exceeded/trigger.bas) | a generic template that recursively instantiates itself exceeds MAX_INSTANTIATIONS | `instantiation-limit-exceeded@11` | `emitted by the SugarTranspiler at build-time (Fase 6) when the worklist exceeds 10_000 instantiations; the live linter does not run the drain.` |
 | [`diagnostics/invalid-assignment-target/trigger.bas`](./diagnostics/invalid-assignment-target/trigger.bas) | assigning to another function name | `invalid-assignment-target@13` | `linter implementation for invalid assignment target` |
+| [`diagnostics/invalid-class-modifier-combination/trigger.bas`](./diagnostics/invalid-class-modifier-combination/trigger.bas) | MustInherit e NotInheritable sao mutuamente exclusivos | `invalid-class-modifier-combination@5` | — |
+| [`diagnostics/invalid-declaration/trigger.bas`](./diagnostics/invalid-declaration/trigger.bas) | Overrides exige membro herdado Overridable ou MustOverride | `invalid-declaration@21` | — |
 | [`diagnostics/invalid-interpolation/trigger.bas`](./diagnostics/invalid-interpolation/trigger.bas) | string interpolada com `{}` vazio — parser não consegue produzir expansão | `invalid-interpolation@8` | — |
+| [`diagnostics/invalid-shared-member/trigger.bas`](./diagnostics/invalid-shared-member/trigger.bas) | Shared em campo nao e aceito pela extensao | `invalid-shared-member@7` | — |
 | [`diagnostics/lambda-capture-unsupported/trigger.bas`](./diagnostics/lambda-capture-unsupported/trigger.bas) | lambda referencia variável local — captura não suportada em Data7 | `lambda-capture-unsupported@7` | `emissão futura do linter quando lambdas inline forem implementados (H3)` |
+| [`diagnostics/lambda-signature-mismatch/trigger.bas`](./diagnostics/lambda-signature-mismatch/trigger.bas) | lambda with more parameters than the delegate accepts | `lambda-signature-mismatch@15` | — |
 | [`diagnostics/line-continuation-without-break/trigger.bas`](./diagnostics/line-continuation-without-break/trigger.bas) | marcador de continuacao de linha sem quebra efetiva | `line-continuation-without-break@16` | — |
 | [`diagnostics/loose-type-statement/trigger.bas`](./diagnostics/loose-type-statement/trigger.bas) | loose type statement | `loose-type-statement@8` | `linter implementation for loose types` |
+| [`diagnostics/loose-value-statement/trigger.bas`](./diagnostics/loose-value-statement/trigger.bas) | propriedade usada como instrucao solta | `loose-value-statement@9` | — |
 | [`diagnostics/missing-import/after-quickfix.bas`](./diagnostics/missing-import/after-quickfix.bas) | resultado de aplicar o Quick Fix "Importar mod_resources" sobre diagnostics/missing-import/trigger | `none` | — |
 | [`diagnostics/missing-import/trigger.bas`](./diagnostics/missing-import/trigger.bas) | tipo de outro módulo do workspace usado sem o Imports correspondente | `missing-import@9` | `módulo "mod_resources" exportando "TResourceLoader" no workspace` |
 | [`diagnostics/missing-mybase-free/trigger.bas`](./diagnostics/missing-mybase-free/trigger.bas) | classe sem o método Sub Free() | `missing-mybase-free@3` | — |
 | [`diagnostics/missing-mybase-new/trigger.bas`](./diagnostics/missing-mybase-new/trigger.bas) | construtor Sub New sem chamada a MyBase.New() | `missing-mybase-new@5` | — |
+| [`diagnostics/missing-return-type/trigger.bas`](./diagnostics/missing-return-type/trigger.bas) | declaração de Function ou Property sem especificar tipo de retorno (As) | `missing-return-type@7, missing-return-type@10` | — |
 | [`diagnostics/missing-return-value/trigger.bas`](./diagnostics/missing-return-value/trigger.bas) | function missing return value | `missing-return-value@7` | `linter implementation for control flow analysis` |
 | [`diagnostics/missing-then/trigger.bas`](./diagnostics/missing-then/trigger.bas) | bloco If sem a palavra-chave Then | `missing-then@4` | — |
 | [`diagnostics/module-not-declared/trigger.bas`](./diagnostics/module-not-declared/trigger.bas) | módulo existe no repositório privado mas não foi adicionado a data7.json#dependencies | `module-not-declared@6` | `módulo "mod_shared_utility" no repositório privado E ausência da entrada em data7.json` |
 | [`diagnostics/module-not-found/trigger.bas`](./diagnostics/module-not-found/trigger.bas) | Imports de um módulo que não existe no workspace, repositório privado, nem System Library | `module-not-found@6` | `nenhum módulo "mod_unknown_module" instalado em lugar nenhum` |
+| [`diagnostics/mustoverride-not-implemented/trigger.bas`](./diagnostics/mustoverride-not-implemented/trigger.bas) | classe concreta deve implementar metodo MustOverride herdado | `mustoverride-not-implemented@11` | — |
+| [`diagnostics/namespace-name-conflict/trigger.bas`](./diagnostics/namespace-name-conflict/trigger.bas) | classe com o mesmo nome do namespace que a contém | `namespace-name-conflict@2` | — |
+| [`diagnostics/namespace-shadow/trigger.bas`](./diagnostics/namespace-shadow/trigger.bas) | Dim sql sombreia o namespace SQL; o compilador deixa de resolver SQL.Command | `namespace-shadow@8` | — |
 | [`diagnostics/not-enumerable/trigger.bas`](./diagnostics/not-enumerable/trigger.bas) | For Each sobre tipo do workspace sem propriedade Count + indexer inteiro | `not-enumerable@12` | — |
 | [`diagnostics/null-coalesce-context-unsupported/trigger.bas`](./diagnostics/null-coalesce-context-unsupported/trigger.bas) | ?? usado fora de assignment RHS — Print não é assignment | `null-coalesce-context-unsupported@6` | `o diagnóstico é emitido pelo SugarTranspiler em build-time (ainda não wired ao linter live)` |
 | [`diagnostics/null-narrowing/01-after-guard.bas`](./diagnostics/null-narrowing/01-after-guard.bas) | TypeResolver propaga NotNull(x) após If x = NULL Then Return | `none` | — |
+| [`diagnostics/null-on-variant/trigger.bas`](./diagnostics/null-on-variant/trigger.bas) | Variant não aceita NULL (atribuição nem comparação) | `null-on-variant@8, null-on-variant@12` | — |
 | [`diagnostics/object-creation-parentheses-missing/trigger.bas`](./diagnostics/object-creation-parentheses-missing/trigger.bas) | object creation missing empty constructor parentheses | `object-creation-parentheses-missing@8` | — |
 | [`diagnostics/optional-chain-context-unsupported/trigger.bas`](./diagnostics/optional-chain-context-unsupported/trigger.bas) | ?. usado fora de assignment ou call-statement | `optional-chain-context-unsupported@6` | `o diagnóstico é emitido pelo SugarTranspiler em build-time (ainda não wired ao linter live)` |
 | [`diagnostics/optional-chain-too-deep/trigger.bas`](./diagnostics/optional-chain-too-deep/trigger.bas) | cadeia ?. com mais de 3 níveis — refator manual exigido | `optional-chain-too-deep@6` | `o diagnóstico é emitido pelo SugarTranspiler em build-time (ainda não wired ao linter live)` |
 | [`diagnostics/private-member-access/trigger.bas`](./diagnostics/private-member-access/trigger.bas) | acesso a membro Private de uma classe a partir de outra classe | `private-member-access@13` | `módulo "mod_vault" exportando a classe Vault com campo Private "secret"` |
+| [`diagnostics/qualified-private-shared-access/trigger.bas`](./diagnostics/qualified-private-shared-access/trigger.bas) | Private Shared não pode ser acessado com o nome da classe | `qualified-private-shared-access@13, qualified-private-shared-access@14, qualified-private-shared-access@18` | — |
 | [`diagnostics/readonly-assignment/trigger.bas`](./diagnostics/readonly-assignment/trigger.bas) | atribuição a campo ReadOnly fora do construtor | `readonly-assignment@11` | `emissão futura do linter quando a checagem ReadOnly for implementada (I3)` |
+| [`diagnostics/redundant-public-modifier/trigger.bas`](./diagnostics/redundant-public-modifier/trigger.bas) | Public explicito e redundante porque a visibilidade default ja e publica | `redundant-public-modifier@6` | — |
 | [`diagnostics/redundant-terminal-exit/trigger.bas`](./diagnostics/redundant-terminal-exit/trigger.bas) | Exit Sub terminal redundante no fim exato da rotina | `redundant-terminal-exit@9` | — |
 | [`diagnostics/return-assignment-in-catch/trigger.bas`](./diagnostics/return-assignment-in-catch/trigger.bas) | retorno por atribuicao dentro de Catch rejeitado pelo compilador nativo | `return-assignment-in-catch@11` | — |
+| [`diagnostics/return-unrecommended/equality-comparison.bas`](./diagnostics/return-unrecommended/equality-comparison.bas) | Return com comparação (=) deve preservar a expressão completa no quick fix | `return-unrecommended@4` | — |
 | [`diagnostics/return-unrecommended/trigger.bas`](./diagnostics/return-unrecommended/trigger.bas) | uso de Return em função onde a forma preferida é atribuição ao nome da rotina | `return-unrecommended@4` | — |
+| [`diagnostics/sealed-inheritance/trigger.bas`](./diagnostics/sealed-inheritance/trigger.bas) | classe NotInheritable nao pode ser herdada | `sealed-inheritance@12` | — |
+| [`diagnostics/shared-return-assignment-in-try/trigger.bas`](./diagnostics/shared-return-assignment-in-try/trigger.bas) | Shared Function atribui ao próprio nome dentro de Try — bug do compilador nativo | `shared-return-assignment-in-try@9` | — |
+| [`diagnostics/shared-return-global-function/trigger.bas`](./diagnostics/shared-return-global-function/trigger.bas) | shared-return-global-function warning when shared function return variable is assigned directly from global function | `shared-return-global-function@9` | `linter implementation for shared return global function detection` |
 | [`diagnostics/spread-non-persistent/trigger.bas`](./diagnostics/spread-non-persistent/trigger.bas) | spread em New T() With { ...other, ... } mas T não tem Assign | `spread-non-persistent@5` | `classe TPoint sem TPersistent na cadeia` |
 | [`diagnostics/sub-used-as-function/trigger.bas`](./diagnostics/sub-used-as-function/trigger.bas) | using a Sub procedure as a function in an expression context | `sub-used-as-function@12` | — |
 | [`diagnostics/ternary-context-unsupported/trigger.bas`](./diagnostics/ternary-context-unsupported/trigger.bas) | ternário em contexto não-assignment (Print) — não é expansível | `ternary-context-unsupported@8` | — |
 | [`diagnostics/type-mismatch/trigger.bas`](./diagnostics/type-mismatch/trigger.bas) | assigning incompatible types (e.g. a list to a single-item variable) | `type-mismatch@15` | `linter implementation for type mismatch` |
+| [`diagnostics/typed-const-unsupported/trigger.bas`](./diagnostics/typed-const-unsupported/trigger.bas) | Const com tipo explicito e bloqueado pela extensao | `typed-const-unsupported@5` | — |
 | [`diagnostics/unknown-member/trigger.bas`](./diagnostics/unknown-member/trigger.bas) | acesso a propriedade inexistente (typo) — emite unknown-member com "did you mean Align?" | `unknown-member@11` | — |
 | [`diagnostics/unknown-suppression-code/trigger.bas`](./diagnostics/unknown-suppression-code/trigger.bas) | diretiva data7:disable-line referenciando código inexistente em DiagnosticCodes | `unknown-suppression-code@7` | — |
 | [`diagnostics/unknown-symbol/trigger.bas`](./diagnostics/unknown-symbol/trigger.bas) | reference to a symbol that does not exist in the scope | `unknown-symbol@8` | — |
 | [`diagnostics/unknown-template/trigger.bas`](./diagnostics/unknown-template/trigger.bas) | usage of TList<T> without the template declared in scope | `unknown-template@9` | — |
 | [`diagnostics/unknown-type/trigger.bas`](./diagnostics/unknown-type/trigger.bas) | referência a tipo que não existe no workspace ou na biblioteca do sistema | `unknown-type@8` | — |
+| [`diagnostics/unreachable-declaration/trigger.bas`](./diagnostics/unreachable-declaration/trigger.bas) | codigo apos Return e inalcancavel | `unreachable-declaration@10` | — |
 | [`diagnostics/unsupported-member/trigger.bas`](./diagnostics/unsupported-member/trigger.bas) | acesso a propriedade marcada isUnsupported=true na System Library (não traduzida pelo compilador Data7) | `unsupported-member@11` | — |
+| [`diagnostics/unterminated-block/trigger.bas`](./diagnostics/unterminated-block/trigger.bas) | bloco Sub sem End Sub emite erro estrutural local | `unterminated-block@7` | — |
+| [`diagnostics/unused-code/ok-reachable.bas`](./diagnostics/unused-code/ok-reachable.bas) | classe usada a partir de Principal.Main não gera unused-code | `none` | — |
+| [`diagnostics/unused-code/trigger.bas`](./diagnostics/unused-code/trigger.bas) | classe de namespace sem uso a partir de Principal.Main | `unused-code@13` | — |
 | [`diagnostics/unused-import/trigger.bas`](./diagnostics/unused-import/trigger.bas) | diretiva Imports declarada mas nenhum símbolo do namespace é referenciado | `unused-import@5` | — |
 | [`diagnostics/using-non-disposable/trigger.bas`](./diagnostics/using-non-disposable/trigger.bas) | Using sobre tipo sem Free na cadeia — Builder gera .Free() mesmo assim | `using-non-disposable@5` | `classe TNotDisposable sem Free no workspace` |
 
@@ -273,6 +323,12 @@ Cada caso novo deve trazer pelo menos o arquivo de "trigger" (cenário que ativa
 | [`forms/02-layout-header-content-footer.bas`](./forms/02-layout-header-content-footer.bas) | layout de 3 regiões (header alTop / content alClient / footer alBottom) com Line divisória | `none` | — |
 | [`forms/03-form-com-eventos.bas`](./forms/03-form-com-eventos.bas) | botão com OnClick ligado a um handler + evento próprio OnSalvarEvent disparado com guarda <> NULL | `none` | — |
 | [`forms/04-grid-basico.bas`](./forms/04-grid-basico.bas) | colocação de um Forms.Grid preenchendo o conteúdo da tela (alClient) | `none` | — |
-| [`forms/05-grid-com-dados.bas`](./forms/05-grid-com-dados.bas) | Grid com cabeçalho fixo + preenchimento de células via Cells(col, row), ColCount/RowCount/FixedRows | `none` | — |
+| [`forms/05-grid-com-dados.bas`](./forms/05-grid-com-dados.bas) | Grid com cabeçalho fixo + preenchimento de células via Cells(col, row) 0-based, ColCount/RowCount/FixedRows | `none` | — |
 | [`forms/06-textbox-validacao.bas`](./forms/06-textbox-validacao.bas) | TextBox + NumberTextBox com OnChange ligado a um handler que lê .Text e valida | `none` | — |
 | [`forms/07-abas-pagecontrol.bas`](./forms/07-abas-pagecontrol.bas) | PageControl com abas (TabSheet) — cada aba é criada com o PageControl como pai e recebe Caption | `none` | — |
+
+### regression (1)
+
+| Caminho | Demonstra | Diagnósticos | Requer |
+|---|---|---|---|
+| [`regression/teste-arrays-reduced.bas`](./regression/teste-arrays-reduced.bas) | fixture reduzido do demo teste_arrays para parser, linter e supersets de heranca | `typed-const-unsupported@26, invalid-shared-member@23, redundant-public-modifier@25, loose-value-statement@28, abstract-instantiation@29, sealed-inheritance@15, mustoverride-not-implemented@18` | — |

@@ -1,13 +1,15 @@
 # Data7 build optimization pipeline tasks
 
-Este arquivo acompanha a implementação de `minify`, `uglify` agressivo e source maps do build Data7.
+Este arquivo acompanha a implementação de `minify`, `prune` por declaração, `uglify` agressivo e source maps do build Data7.
 
 ## Decisões fechadas
 
-- `removeUnused` e `mergeNamespaces` sao subopcoes de `minify`.
-- `uglify` deve ser agressivo desde o início: tudo que é declaração de usuário pode ser renomeado.
-- APIs nativas do compilador/Data7 e símbolos da System Library não podem ser renomeados.
+- Remoção semântica vive em `build.optimization.prune` (não em `minify`).
+- Cada unidade de poda é chaveável em `prune.remove.*` (namespaces, classes, methods, …).
+- `minify` é só textual (`stripComments`, `collapseWhitespace`); default de `collapseWhitespace` é `false`.
+- `uglify` deve ser agressivo: declarações de usuário podem ser renomeadas; System Library / `@data7:keep-name` não.
 - Source map é requisito do pipeline, não recurso posterior.
+- Ordem fixa: `prune → uglify → minify` (minify por último para `stripComments` não apagar `@data7:keep-name` antes do rename).
 - O build original/debug deve continuar disponível para abrir e debugar na IDE nativa.
 
 ## Backlog
@@ -19,19 +21,26 @@ Este arquivo acompanha a implementação de `minify`, `uglify` agressivo e sourc
 - [x] Criar contratos base de source map Data7.
 - [ ] Adicionar comandos separados para build/run/open original e otimizado.
 - [ ] Gerar saídas separadas para variantes original, run e otimizada.
-- [ ] Criar source map Data7 com segmentos e mapa de símbolos.
-- [ ] Compor source map de transpile/sugars/generics com otimizações.
+- [x] Criar source map Data7 com segmentos e mapa de símbolos.
+- [x] Compor source map de transpile/sugars/generics com otimizações.
 - [x] Migrar minify atual para `src/project/optimizer/minify`.
-- [x] Implementar `minify.removeUnused` por grafo global AST.
-- [x] Implementar `minify.mergeNamespaces` para mesclar namespaces duplicados por modulo.
+- [x] Implementar `prune` por fechamento a partir de Principal (namespaces).
+- [x] Implementar `prune` por declaração com flags `remove.*`.
+- [x] Isolar `minify.collapseWhitespace` (default off).
+- [x] Stub `uglifyBuildModules` no Builder.
 - [x] Implementar diretivas `@data7:keep`, `@data7:keep-name`, `@data7:entrypoint`.
 - [x] Corrigir `stripComments` para preservar apostrofos e aspas escapadas dentro de strings.
-- [ ] Implementar classificador de API nativa/System Library.
-- [ ] Implementar alocador global de nomes para uglify agressivo.
-- [ ] Reescrever referências globais de namespaces/classes/membros/tipos/imports.
-- [ ] Reescrever variáveis locais/parâmetros com escopo correto.
-- [ ] Emitir `.data7/build/*.map.json` e `*.uglify-map.json`.
-- [ ] Cobrir flags isoladas e combinadas em testes.
+- [x] Implementar classificador de API nativa/System Library (reserved-names a partir de `SYSTEM_SYMBOLS` + keywords).
+- [x] Implementar alocador global de nomes para uglify agressivo.
+- [x] Reescrever referências globais de namespaces/classes/membros/tipos/imports.
+- [x] Reescrever variáveis locais/parâmetros com escopo correto.
+- [x] Rename type-aware de membros que colidem com System Library (receiver user vs system).
+- [x] Isolar motor de reachability em `analysis/declaration-reachability` e expor `unused-code` no linter (`unreachable-declaration` fica para fluxo morto).
+- [x] Prune efetivo no Builder via o mesmo motor (`pruneBuildModules` → `analyzeDeclarationReachability`), com parse parcial e teste de paridade com `unused-code`.
+- [ ] Aplicar prune visual/feedback contínuo no editor além do warning (opcional UI).
+- [x] Flag `localVariables` (DCE intra-procedimento de `Dim`/`Const` locais sem uso e sem efeito colateral).
+- [x] Emitir `.data7/build/*.map.json` e `*.uglify-map.json`.
+- [x] Cobrir flags isoladas e combinadas em testes do optimizer.
 - [x] Atualizar README, CHANGELOG, project_context e exemplos canônicos.
 
 ## Configuração alvo
@@ -44,8 +53,28 @@ Este arquivo acompanha a implementação de `minify`, `uglify` agressivo e sourc
       "minify": {
         "enabled": false,
         "stripComments": true,
-        "removeUnused": false,
-        "mergeNamespaces": false
+        "collapseWhitespace": false
+      },
+      "prune": {
+        "enabled": false,
+        "report": false,
+        "strategy": "principal-closure",
+        "alwaysInclude": [],
+        "remove": {
+          "namespaces": true,
+          "classes": true,
+          "structures": true,
+          "enums": true,
+          "delegates": true,
+          "methods": true,
+          "declareMethods": true,
+          "fields": true,
+          "properties": true,
+          "consts": true,
+          "variables": true,
+          "unusedImports": true,
+          "localVariables": true
+        }
       },
       "uglify": {
         "enabled": false

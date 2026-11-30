@@ -1,0 +1,100 @@
+import { SYSTEM_RANGE, SYSTEM_URI } from "../symbol-helpers";
+import type { SystemSymbolInfo } from "../types";
+
+export const symbols: SystemSymbolInfo[] = [
+  {
+    name: "HComboBox",
+    kind: "class",
+    type: "HComboBox",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "Forms",
+    inheritsFrom: "TcxCustomTextEdit",
+    description: "Caixa de seleção dropdown (combobox) padrão Data7. Wrapper sobre TcxComboBox.",
+  },
+
+  // ───────── Properties ─────────
+  // BeepOnEnter, ItemIndex, ItemObject e Properties são herdados de TcxCustomTextEdit/TcxCustomEdit.
+  {
+    name: "CanDropDown",
+    kind: "property",
+    type: "Boolean",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "HComboBox",
+    description: "Identifica se a lista dropdown pode ser aberta no estado atual do editor.",
+  },
+  {
+    name: "PopupWindow",
+    kind: "property",
+    type: "Variant",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "HComboBox",
+    description: "Acesso à janela popup que exibe a lista de itens do combobox.",
+  },
+
+  // ───────── Properties (Data7-specific HComboBox: lista chave/valor) ─────────
+  {
+    name: "Items",
+    kind: "property",
+    type: "TStrings",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "HComboBox",
+    description: "Lista de itens visíveis do combobox (TStrings). Cada string é uma opção exibida.",
+  },
+  {
+    name: "ListaOpcoes",
+    kind: "property",
+    type: "String",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "HComboBox",
+    description:
+      "Lista de opções no formato 'codigo:descricao;codigo:descricao;...' — atribuição em massa via string.",
+  },
+  {
+    name: "ValueList",
+    kind: "property",
+    type: "TStringList",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "HComboBox",
+    description: "Lista paralela de valores associados a cada item visível (chaves).",
+  },
+  {
+    name: "ValueSelect",
+    kind: "property",
+    type: "String",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "HComboBox",
+    description: "Valor (chave) correspondente ao item atualmente selecionado.",
+  },
+  {
+    name: "SelectedItem",
+    kind: "property",
+    type: "Integer",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "HComboBox",
+    description: "Index do item atualmente selecionado na lista.",
+  },
+];

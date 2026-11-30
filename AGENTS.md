@@ -1,6 +1,6 @@
-# Guia operacional para agentes — vscode-extension-data7
+# Guia operacional para agentes — vscode-extension-data7 (Monorepo)
 
-Este arquivo resume as regras vigentes em `.cursor/rules/`. Em conflito, siga esta ordem: **segurança → arquitetura → domínio Data7 → VS Code → estrutura → TypeScript → testes → performance → padrões de código**. `git_workflow.mdc` é procedimental e sempre se aplica. Consulte também `project_context.md` e `docs/sugar-architecture.md` antes de mudanças arquiteturais.
+Este arquivo resume as regras vigentes em `.cursor/rules/`. Este projeto é um monorepo estruturado com `packages/data7-core`, `packages/data7-cli` e `packages/data7-vscode`. Em conflito, siga esta ordem: **segurança → arquitetura → domínio Data7 → VS Code → estrutura → TypeScript → testes → performance → padrões de código**. `git_workflow.mdc` é procedimental e sempre se aplica. Consulte também `project_context.md` e `docs/sugar-architecture.md` antes de mudanças arquiteturais.
 
 ## Decisão de delegação e subagentes
 
@@ -50,3 +50,4 @@ Quando o ambiente permitir e a política da sessão não proibir, dê preferênc
 - Durante a iteração execute os checks relevantes. Antes de concluir mudança longa ou multiarquivo, rode `npm run verify`; para parser, linter, providers, builder, indexador e system library, rode ao menos `npm run test`.
 - Se algum check não puder rodar, declare isso explicitamente. Não conclua com falha conhecida sem informar o usuário.
 - Não crie branch, commit, push ou PR sem solicitação explícita. Trabalhe na branch atual por padrão.
+- Sempre rode `npm run format` antes de finalizar uma mudança, para manter a consistência visual do código.

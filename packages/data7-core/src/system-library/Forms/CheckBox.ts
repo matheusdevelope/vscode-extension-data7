@@ -1,0 +1,44 @@
+import { SYSTEM_RANGE, SYSTEM_URI } from "../symbol-helpers";
+import type { SystemSymbolInfo } from "../types";
+
+export const symbols: SystemSymbolInfo[] = [
+  {
+    name: "CheckBox",
+    kind: "class",
+    type: "CheckBox",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "Forms",
+    inheritsFrom: "THCheckBox",
+    description:
+      "Caixa de seleção (verdadeiro/falso/grayed) padrão Data7. Wrapper sobre TcxCheckBox.",
+  },
+
+  // ───────── Properties ─────────
+  {
+    name: "Checked",
+    kind: "property",
+    type: "Boolean",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "CheckBox",
+    description:
+      "Indica se a caixa está marcada (True) ou desmarcada (False). Atalho para State = cbsChecked.",
+  },
+  {
+    name: "State",
+    kind: "property",
+    type: "Integer",
+    isShared: false,
+    isPrivate: false,
+    range: SYSTEM_RANGE,
+    fileUri: SYSTEM_URI,
+    containerName: "CheckBox",
+    description:
+      "Estado da caixa: cbsUnchecked (0), cbsChecked (1) ou cbsGrayed (2 — apenas quando AllowGrayed = True).",
+  },
+];

@@ -1,6 +1,8 @@
 # 04 — Controle de fluxo
 
 > Estruturas de fluxo: condicionais, loops, switch, exceções e blocos auxiliares.
+>
+> **Atenção ao escopo de variáveis**: blocos `If`, `For`, `For Each`, `While`, `Select` e `Try` **não** criam nem fecham escopo próprio — todas as declarações `Dim` dentro deles pertencem ao escopo do pai (método `Sub`/`Function`, classe ou namespace). Nunca declare `Dim x` com o mesmo nome (case-insensitive) em dois `If`s, ramos `If`/`Else` ou loops `For` do mesmo método; declare uma vez antes dos blocos ou use nomes diferentes.
 
 ## `If` / `ElseIf` / `Else`
 
@@ -76,7 +78,7 @@ For Each i In 0..10        ' range — açúcar de For numérico
 Next
 ```
 
-Para qualificar como **iterável** o tipo precisa expor `Count As Integer` + um acessor inteiro (`Items`, `Item`, `Strings` ou `Objects`). Tipos sem isso disparam [`not-enumerable`](./13-diagnostic-codes.md#not-enumerable) e o Builder preserva a linha verbatim.
+Para qualificar como **iterável** o tipo precisa expor `Count` **ou** `Length` como `Integer`, mais um acessor inteiro (precedência `Items` > `GetItem` > `Take` > `Item` > `Strings` > `Objects`). Isso cobre tanto `Collections.StringList` (`Count` + `Strings`) quanto `TTList<T>` (`Length` + `GetItem`/`Take`; o `Item As TTObject` herdado não prevalece). Tipos sem isso disparam [`not-enumerable`](./13-diagnostic-codes.md#not-enumerable) e o Builder preserva a linha verbatim.
 
 ## `Select Case`
 
@@ -163,7 +165,7 @@ End Try
 ```
 
 - `Catch ex As Exception` captura qualquer exceção. Para tipos específicos, use `Catch ex As MeuTipoExcecao`.
-- `Throw <expr>` levanta uma exceção. `Throw ex` re-levanta a atual.
+- `Throw <expr>` levanta uma exceção. `Throw` (sem expressão) ou `Throw ex` re-levanta a atual.
 - `Throw New Exception("mensagem")` é o padrão.
 - `Finally` sempre executa (sucesso ou exceção). Use para `Free()` em recursos manuais ou use o sugar [`Using` em 10-acucares-atuais.md](./10-acucares-atuais.md#fase-b--inicializacao-e-objeto) quando o padrão couber.
 
@@ -247,7 +249,8 @@ Onde a saída vai depende do executor do ERP (geralmente um buffer de console in
 
 ```basic
 Throw New Exception("Grouper não implementado na Stone.")
-Throw ex                                      ' re-levanta
+Throw                                           ' relança a exceção do Catch
+Throw ex                                        ' re-levanta
 Throw New ArgumentException("pIndex inválido")  ' tipo específico
 ```
 

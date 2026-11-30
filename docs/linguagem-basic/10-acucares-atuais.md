@@ -57,6 +57,8 @@ Para qualificar como **enumerável**, o tipo precisa expor:
 
 O detector vive em [`src/analysis/enumerable-detector.ts`](../../src/analysis/enumerable-detector.ts), compartilhado entre transpilador e linter.
 
+`For Each` funciona em qualquer tipo enumerável: `StringList` (interop ERP), `TTList<T>` / `Dim x[] As T` (coleções modernas) e tipos customizados que expõem `Count` + indexer.
+
 | Fonte | Detalhes |
 |---|---|
 | Exemplos | [`docs/example/sugar/for-each/`](../example/sugar/for-each) |
@@ -197,7 +199,7 @@ Roadmap executado em 2026-05 e consolidado no pipeline atual do `SugarTranspiler
 |---|---|---|
 | B1 | object initializer — `New T() With { .X = 1, .Y = 2 }` | [`object-init/`](../example/sugar/object-init) |
 | B2 | `Using x As New T(...) / ... / End Using` (multi-line) | [`using/`](../example/sugar/using) |
-| B3 | auto-new — `Dim x As New TList<T>` (sem `()`) | [`auto-new/`](../example/sugar/auto-new) |
+| B3 | auto-new — `Dim` → `As New T()`; fields de classe mantêm `As T = New T()` | [`auto-new/`](../example/sugar/auto-new) |
 | B4 | spread em literal (convenção atual) | [`spread-collection/`](../example/sugar/spread-collection) |
 
 ### Fase C — Coleções e generics
@@ -207,6 +209,57 @@ Roadmap executado em 2026-05 e consolidado no pipeline atual do `SugarTranspiler
 | C1-C4, C7 | `Class TList<T>` + monomorfização (com nested generics, constraints, primitivos via boxing) | [`generic-tlist/`](../example/sugar/generic-tlist) |
 | C5 | default indexer (convenção: `Property Item`) | [`default-indexer/`](../example/sugar/default-indexer) |
 | C6 | `For Each (k, v) In dict` (convenção: For + Names + ValueFromIndex) | [`for-each-kv/`](../example/sugar/for-each-kv) |
+| C8 | **`array-list`** — `Dim x[] As T`, `Function F(p[] As T)`, literais `[...]`, `...spread`, `x[i]`/`x(i)` → `GetItem`, cadeias `.Filter/.Map/.Reduce` | [`array-list/`](../example/sugar/array-list) |
+
+#### `array-list` — coleções tipadas modernas
+
+Sintaxe suportada (requer `language.sugars` + `language.generics`):
+
+```basic
+Imports mod_tlist
+
+Dim pending[] As Integer            ' → Dim pending As TTList_Integer  (sem New)
+Dim ready[] As Integer = []         ' → Dim ready As New TTList_Integer()
+Dim numeros[] As Integer = [1, 2, 3, 4, 5]
+Dim mais[] As Integer = [0, ...numeros, 6]
+Dim valor As Integer = numeros[0]
+Dim mesmo As Integer = numeros(0)   ' forma VB → GetItem(0)
+
+Function EmptyOps() As TTList<Integer>
+   EmptyOps = []   ' → EmptyOps = New TTList_Integer()
+End Function
+
+Sub Copiar(pItems[] As Integer)
+   Dim i As Integer
+   For i = 0 To pItems.Length - 1
+      Print(pItems(i))   ' → pItems.GetItem(i)
+   Next
+End Sub
+
+Dim pares[] As Integer = numeros.Filter(
+   Function(pItem As Integer) As Boolean pItem Mod 2 = 0
+)
+
+Dim soma As Integer = numeros.Reduce<Integer>(
+   Function(pAcc As Integer, pItem As Integer) As Integer
+      Return pAcc + pItem
+   End Function,
+   0
+)
+```
+
+Cadeias multilinha exigem `_` após o ponto:
+
+```basic
+produtos. _
+   Filter(Function(p As Produto) As Boolean p.Ativo). _
+   Map<Double>(Function(p As Produto) As Double p.Preco). _
+   Reduce<Double>(Function(acc As Double, v As Double) As Double acc + v, 0.0)
+```
+
+Lambdas usam sintaxe VB-like (`Function(...) As T expr` ou bloco `End Function`) — **não** use `=>`.
+
+Subclasses de `TTList<T>` (`Class Pessoas Inherits TTList<Pessoa>`) expõem `Take`/`Last`/`First` como o elemento concreto; o linter não trata o retorno como o parâmetro aberto `T`.
 
 ### Fase D — Enum declarativo
 
@@ -215,6 +268,8 @@ Roadmap executado em 2026-05 e consolidado no pipeline atual do `SugarTranspiler
 | D1 | `Enun X / V = "..." / End Enun` (multi-line) | [`enum-declarative/`](../example/sugar/enum-declarative) |
 
 `Enun` é a palavra-chave do açúcar declarativo de enums ricos. `Enum X / V = 0 / End Enum` é enum nativa do compilador e não é expandida pelo `SugarTranspiler`.
+
+A expansão gera `Class X Inherits TEnum` com Initialize lazy (`TEnum._IsCached` no primeiro item, sem campo `_Initialized`), Shared Function por valor, três overloads de `Load` (`X` / `Integer` / `String`) e `GetOptions` — **sem** construtor local (reutiliza `TEnum.New(Integer, String)`). Descrições são sempre `String`; entradas numéricas (`RedeCard = 23`) viram `"23"`. Cast via `X(TEnum._GetCache(...))`, não `CType`/`CStr`.
 
 ### Fase E — Destructuring
 
@@ -248,6 +303,8 @@ Roadmap executado em 2026-05 e consolidado no pipeline atual do `SugarTranspiler
 | H1 | pipe `\|>` (InlineTransform) | [`pipe/`](../example/sugar/pipe) |
 | H2 | function reference (convenção: nome direto) | [`function-ref/`](../example/sugar/function-ref) |
 | H3 | lambda sem captura (convenção: Shared Function nomeada) | [`lambda/`](../example/sugar/lambda) |
+
+O sugar `array-list` (Fase C8) cobre operações funcionais sobre `TTList`: `map`, `filter`, `find`, `findIndex`, `some`, `every`, `reduce` e `forEach`. Delegates usam sintaxe VB-like — expressão inline (`Function(p As Integer) As Boolean p > 0`) ou bloco com `Return` (`Function(...) ... End Function`). Em bloco no `map`, o último `Return` vira `Push(<expr>)`; no `filter`, vira condição do `If`. Funções que retornam `TTList_*` podem retornar diretamente `lista.Filter(...)` ou `lista.Map(...)`; o transpiler cria temporária, emite o loop nativo e retorna essa temporária.
 
 ### Fase I — Tipos só design-time
 

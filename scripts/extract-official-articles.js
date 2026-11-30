@@ -349,7 +349,7 @@ function main() {
   const args = parseArgs(process.argv);
 
   if (!fs.existsSync(HTML_ROOT)) {
-    console.error(`[extract-official-articles] HTML root not found: ${HTML_ROOT}`);
+    // console.error(`[extract-official-articles] HTML root not found: ${HTML_ROOT}`);
     fs.mkdirSync(path.dirname(args.out), { recursive: true });
     fs.writeFileSync(args.out, "[]", "utf-8");
     return;
